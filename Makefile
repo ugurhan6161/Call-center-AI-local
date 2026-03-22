@@ -1,32 +1,36 @@
-# Makefile for Call Center AI Local
+# Makefile for Call Center AI Local (Çağrı Merkezi Yapay Zeka)
 
-.PHONY: help install install-dev test lint format clean run run-dev build deploy
+.PHONY: help kurulum kurulum-gelistirme test lint format temizle calistir calistir-gelistirme derle dagit
 
-# Default target
+# Varsayılan hedef
 help:
-	@echo "Available commands:"
-	@echo "  make install      - Install production dependencies"
-	@echo "  make install-dev  - Install development dependencies"
-	@echo "  make test         - Run tests"
-	@echo "  make lint         - Run linters"
-	@echo "  make format       - Format code"
-	@echo "  make clean        - Clean cache and temp files"
-	@echo "  make run          - Run application"
-	@echo "  make run-dev      - Run in development mode"
-	@echo "  make build        - Build Docker image"
-	@echo "  make deploy       - Deploy to production"
+	@echo "Kullanılabilir komutlar:"
+	@echo "  make kurulum          - Üretim bağımlılıklarını yükle"
+	@echo "  make kurulum-gelistirme - Geliştirme bağımlılıklarını yükle"
+	@echo "  make test             - Testleri çalıştır"
+	@echo "  make lint             - Kod denetleyicileri çalıştır"
+	@echo "  make format           - Kodu formatla"
+	@echo "  make temizle          - Önbellek ve geçici dosyaları temizle"
+	@echo "  make calistir         - Uygulamayı çalıştır"
+	@echo "  make calistir-gelistirme - Geliştirme modunda çalıştır"
+	@echo "  make derle            - Docker imajı oluştur"
+	@echo "  make dagit            - Üretime dağıt"
 
-# Installation
-install:
+# Kurulum
+kurulum:
 	pip install --upgrade pip setuptools wheel
 	pip install -r requirements.txt
 	pip install -r requirements-prod.txt
 
-install-dev: install
+kurulum-gelistirme: kurulum
 	pip install -r requirements-dev.txt
 	pre-commit install
 
-# Testing
+# Keep English aliases for compatibility
+install: kurulum
+install-dev: kurulum-gelistirme
+
+# Test
 test:
 	pytest tests/ -v --cov=app --cov-report=html --cov-report=term
 
@@ -42,7 +46,7 @@ test-e2e:
 test-performance:
 	locust -f tests/performance/locustfile.py --headless -u 10 -r 2 -t 30s
 
-# Code quality
+# Kod kalitesi
 lint:
 	black --check app/ tests/
 	flake8 app/ tests/
@@ -54,8 +58,8 @@ format:
 	black app/ tests/
 	isort app/ tests/
 
-# Cleaning
-clean:
+# Temizleme
+temizle:
 	find . -type f -name "*.pyc" -delete
 	find . -type d -name "__pycache__" -delete
 	find . -type d -name ".pytest_cache" -exec rm -rf {} +
@@ -65,19 +69,29 @@ clean:
 	rm -rf build/
 	rm -rf *.egg-info
 
-# Running
-run:
+# Keep English alias
+clean: temizle
+
+# Çalıştırma
+calistir:
 	uvicorn app.main:app --host 0.0.0.0 --port 8000
 
-run-dev:
+calistir-gelistirme:
 	uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --log-level debug
+
+# Keep English aliases
+run: calistir
+run-dev: calistir-gelistirme
 
 run-prod:
 	gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
 
 # Docker
-build:
+derle:
 	docker build -t call-center-ai:latest -f deployments/docker/Dockerfile .
+
+# Keep English alias
+build: derle
 
 build-prod:
 	docker build -t call-center-ai:latest --target runtime -f deployments/docker/Dockerfile .
@@ -110,12 +124,16 @@ monitoring-up:
 monitoring-down:
 	docker-compose -f monitoring/docker-compose.monitoring.yml down
 
-# Deployment
+# Dağıtım
+dagit: deploy-production
 deploy-staging:
 	./scripts/deployment/deploy.sh staging
 
 deploy-production:
 	./scripts/deployment/deploy.sh production
+
+# Keep English alias
+deploy: dagit
 
 rollback:
 	./scripts/deployment/rollback.sh

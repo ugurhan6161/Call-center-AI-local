@@ -51,7 +51,7 @@ class CallManager:
             "metadata": {}
         }
         
-        logger.info(f"Created call {call_id} from {from_number} to {to_number}")
+        logger.info(f"{from_number} numarasından {to_number} numarasına {call_id} ID'li çağrı oluşturuldu")
         return call
     
     async def update_call(
@@ -111,7 +111,7 @@ class CallManager:
         if call_id in self._active_calls:
             del self._active_calls[call_id]
         
-        logger.info(f"Ended call {call_id} with duration {duration}s")
+        logger.info(f"{call_id} ID'li çağrı {duration}s süre ile sonlandırıldı")
         return True
     
     async def add_to_conversation(
@@ -123,7 +123,7 @@ class CallManager:
     ):
         """Add message to conversation history"""
         if call_id not in self._active_calls:
-            logger.warning(f"Call {call_id} not found in active calls")
+            logger.warning(f"{call_id} ID'li çağrı aktif çağrılarda bulunamadı")
             return
         
         message = {

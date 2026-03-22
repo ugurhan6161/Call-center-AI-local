@@ -51,7 +51,7 @@ async def create_call(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to initiate call: {str(e)}"
+            detail=f"Çağrı başlatılamadı: {str(e)}"
         )
 
 
@@ -85,14 +85,14 @@ async def get_call(
     if not call:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Call not found"
+            detail="Çağrı bulunamadı"
         )
     
-    # Check ownership
+    # Sahiplik kontrolü
     if call.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
+            detail="Erişim reddedildi"
         )
     
     return CallResponse.from_orm(call)
@@ -105,20 +105,20 @@ async def end_call(
     telephony: TelephonyProvider = Depends(get_telephony_provider),
     current_user = Depends(get_current_user)
 ) -> dict:
-    """End an active call"""
+    """Aktif bir çağrıyı sonlandır"""
     call = await call_manager.get_call(call_id)
     
     if not call:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Call not found"
+            detail="Çağrı bulunamadı"
         )
     
-    # Check ownership
+    # Sahiplik kontrolü
     if call.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
+            detail="Erişim reddedildi"
         )
     
     # End call through telephony provider
@@ -132,7 +132,7 @@ async def end_call(
         ended_at=datetime.utcnow()
     )
     
-    return {"message": "Call ended successfully"}
+    return {"mesaj": "Çağrı başarıyla sonlandırıldı"}
 
 
 @router.get("/calls/{call_id}/transcript")
@@ -141,20 +141,20 @@ async def get_call_transcript(
     call_manager: CallManager = Depends(get_call_manager),
     current_user = Depends(get_current_user)
 ) -> dict:
-    """Get call transcript"""
+    """Çağrı dökümünü al"""
     call = await call_manager.get_call(call_id)
     
     if not call:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Call not found"
+            detail="Çağrı bulunamadı"
         )
     
-    # Check ownership
+    # Sahiplik kontrolü
     if call.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
+            detail="Erişim reddedildi"
         )
     
     transcript = await call_manager.get_transcript(call_id)
@@ -162,7 +162,7 @@ async def get_call_transcript(
     if not transcript:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Transcript not available"
+            detail="Döküm mevcut değil"
         )
     
     return {
@@ -179,20 +179,20 @@ async def get_call_recording(
     call_manager: CallManager = Depends(get_call_manager),
     current_user = Depends(get_current_user)
 ) -> dict:
-    """Get call recording URL"""
+    """Çağrı kaydı URL'sini al"""
     call = await call_manager.get_call(call_id)
     
     if not call:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Call not found"
+            detail="Çağrı bulunamadı"
         )
     
-    # Check ownership
+    # Sahiplik kontrolü
     if call.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied"
+            detail="Erişim reddedildi"
         )
     
     recording_url = await call_manager.get_recording_url(call_id)
@@ -200,12 +200,12 @@ async def get_call_recording(
     if not recording_url:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Recording not available"
+            detail="Kayıt mevcut değil"
         )
     
     return {
         "call_id": call_id,
         "recording_url": recording_url,
         "duration": call.duration,
-        "expires_at": datetime.utcnow().timestamp() + 3600  # 1 hour expiry
+        "expires_at": datetime.utcnow().timestamp() + 3600  # 1 saatlik geçerlilik
     }
