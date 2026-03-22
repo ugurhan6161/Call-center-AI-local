@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Download all required AI models for the call center
+Çağrı merkezi için gerekli tüm yapay zeka modellerini indir
 """
 import os
 import sys
@@ -21,27 +21,27 @@ logger = logging.getLogger(__name__)
 
 
 async def download_models():
-    """Download all required models"""
+    """Gerekli tüm modelleri indir"""
     try:
-        logger.info("Starting model download...")
+        logger.info("Model indirme başlıyor...")
         
-        # Load all models (this will trigger downloads)
+        # Tüm modelleri yükle (bu indirmeleri tetikler)
         await model_manager.load_models()
         
-        # Verify models
+        # Modelleri doğrula
         status = model_manager.get_status()
-        logger.info(f"Model status: {status}")
+        logger.info(f"Model durumu: {status}")
         
-        # Perform health check
+        # Sağlık kontrolü yap
         health = await model_manager.health_check()
-        logger.info(f"Model health: {health}")
+        logger.info(f"Model sağlığı: {health}")
         
         if health["status"] == "healthy":
-            logger.info("✅ All models downloaded and verified successfully!")
+            logger.info("✅ Tüm modeller başarıyla indirildi ve doğrulandı!")
         else:
-            logger.warning("⚠️ Some models may have issues. Check the health report above.")
+            logger.warning("⚠️ Bazı modellerde sorun olabilir. Yukarıdaki sağlık raporunu kontrol edin.")
         
-        # Get model sizes
+        # Model boyutlarını al
         model_dir = settings.models_path
         total_size = 0
         
@@ -54,13 +54,13 @@ async def download_models():
                 total_size += size
         
         total_size_gb = total_size / (1024 * 1024 * 1024)
-        logger.info(f"Total model size: {total_size_gb:.2f} GB")
+        logger.info(f"Toplam model boyutu: {total_size_gb:.2f} GB")
         
     except Exception as e:
-        logger.error(f"Failed to download models: {e}", exc_info=True)
+        logger.error(f"Modeller indirilemedi: {e}", exc_info=True)
         sys.exit(1)
     finally:
-        # Clean up
+        # Temizle
         await model_manager.unload_models()
 
 
@@ -68,20 +68,20 @@ if __name__ == "__main__":
     import asyncio
     
     print("=" * 60)
-    print("Call Center AI - Model Downloader")
+    print("Çağrı Merkezi Yapay Zeka - Model İndirici")
     print("=" * 60)
     print()
-    print("This will download the following models:")
+    print("Aşağıdaki modeller indirilecek:")
     print(f"- Whisper STT: {settings.whisper_model}")
     print(f"- Ollama LLM: {settings.ollama_model}")
     print(f"- Kokoro TTS: {settings.tts_model}")
     print()
-    print("Estimated total size: ~3 GB")
+    print("Tahmini toplam boyut: ~3 GB")
     print()
     
-    response = input("Continue? [Y/n]: ").strip().lower()
-    if response and response not in ["y", "yes"]:
-        print("Download cancelled.")
+    response = input("Devam edilsin mi? [E/h]: ").strip().lower()
+    if response and response not in ["e", "evet", "y", "yes"]:
+        print("İndirme iptal edildi.")
         sys.exit(0)
     
     asyncio.run(download_models())

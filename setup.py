@@ -1,5 +1,5 @@
 """
-Setup configuration for Call Center AI Local
+Çağrı Merkezi Yapay Zeka Yerel kurulum yapılandırması
 """
 from setuptools import setup, find_packages
 
@@ -14,7 +14,7 @@ setup(
     version="1.0.0",
     author="Your Organization",
     author_email="support@yourorg.com",
-    description="Production-ready, on-premise AI-powered call center solution",
+    description="Üretime hazır, şirket içi yapay zeka destekli çağrı merkezi çözümü",
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://github.com/yourusername/call-center-ai-local",

@@ -1,5 +1,5 @@
 """
-Language Model service using Ollama
+Ollama kullanan Büyük Dil Modeli servisi
 """
 import logging
 from typing import Optional, Dict, Any, List, AsyncGenerator
@@ -120,7 +120,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             data = await response.json()
             
@@ -145,7 +145,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             async for line in response.content:
                 if line:
@@ -210,7 +210,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             data = await response.json()
             
@@ -232,7 +232,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             async for line in response.content:
                 if line:

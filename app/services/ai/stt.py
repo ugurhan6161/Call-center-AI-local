@@ -1,5 +1,5 @@
 """
-Speech-to-Text service using Whisper
+Whisper kullanan Konuşmadan Metne (STT) servisi
 """
 import logging
 from typing import Optional, Dict, Any
@@ -28,7 +28,7 @@ class WhisperSTT:
     def _ensure_model_loaded(self):
         """Lazy load the Whisper model"""
         if self._processor is None or self._model is None:
-            logger.info(f"Loading Whisper model: {self._model_name}")
+            logger.info(f"Whisper modeli yükleniyor: {self._model_name}")
             
             self._processor = WhisperProcessor.from_pretrained(
                 self._model_name,
@@ -49,7 +49,7 @@ class WhisperSTT:
             # Set generation config
             self._model.config.forced_decoder_ids = None
             
-            logger.info("Whisper model loaded successfully")
+            logger.info("Whisper modeli başarıyla yüklendi")
     
     async def transcribe(
         self,
@@ -113,7 +113,7 @@ class WhisperSTT:
             }
             
         except Exception as e:
-            logger.error(f"Transcription error: {e}", exc_info=True)
+            logger.error(f"Transkripsiyon hatası: {e}", exc_info=True)
             raise
     
     def unload(self):
@@ -128,4 +128,4 @@ class WhisperSTT:
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
         
-        logger.info("Whisper model unloaded")
+        logger.info("Whisper modeli bellekten kaldırıldı")

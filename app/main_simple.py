@@ -1,5 +1,5 @@
 """
-Simplified FastAPI application for testing without database
+Veritabanı olmadan test için basitleştirilmiş FastAPI uygulaması
 """
 import logging
 from fastapi import FastAPI
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Simplified version for testing",
+    description="Veritabanı olmadan test için basitleştirilmiş sürüm",
 )
 
 # Add CORS middleware
@@ -29,21 +29,21 @@ app.add_middleware(
 
 @app.get("/")
 async def root():
-    """Root endpoint"""
+    """Kök uç noktası"""
     return {
-        "message": f"Welcome to {settings.app_name}",
+        "mesaj": f"{settings.app_name} sistemine hoş geldiniz",
         "version": settings.app_version,
-        "status": "running without database"
+        "durum": "veritabanı olmadan çalışıyor"
     }
 
 @app.get("/health")
 async def health():
-    """Health check endpoint"""
+    """Sağlık kontrolü uç noktası"""
     return {
-        "status": "healthy",
-        "service": settings.app_name,
+        "status": "sağlıklı",
+        "servis": settings.app_name,
         "version": settings.app_version,
-        "environment": settings.environment
+        "ortam": settings.environment
     }
 
 # Include the webhooks router for Twilio at both paths

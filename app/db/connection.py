@@ -49,9 +49,9 @@ async def create_db_tables():
             from app.models import database  # noqa
             
             await conn.run_sync(Base.metadata.create_all)
-            logger.info("Database tables created successfully")
+            logger.info("Veritabanı tabloları başarıyla oluşturuldu")
     except Exception as e:
-        logger.error(f"Failed to create database tables: {e}")
+        logger.error(f"Veritabanı tabloları oluşturulamadı: {e}")
         raise
 
 

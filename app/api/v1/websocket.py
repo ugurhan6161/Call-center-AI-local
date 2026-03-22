@@ -1,5 +1,5 @@
 """
-WebSocket handlers for real-time audio streaming
+Gerçek zamanlı ses akışı için WebSocket işleyicileri
 """
 import json
 import logging
@@ -22,11 +22,11 @@ async def audio_websocket(
     call_manager: CallManager = Depends(get_call_manager),
     voice_handler: TwilioVoiceHandler = Depends(get_voice_handler)
 ):
-    """WebSocket endpoint for Twilio Media Streams"""
+    """Twilio Medya Akışları için WebSocket uç noktası"""
     await websocket.accept()
-    logger.info(f"WebSocket connected for call {call_sid}")
+    logger.info(f"{call_sid} çağrısı için WebSocket bağlandı")
     
-    # Initialize session
+    # Oturumu başlat
     voice_handler.sessions[call_sid] = {
         "start_time": __import__("datetime").datetime.now(),
         "conversation": [],
@@ -43,23 +43,23 @@ async def audio_websocket(
             data = json.loads(message)
             event = data.get("event")
             
-            logger.debug(f"Received event: {event}")
+            logger.debug(f"Olay alındı: {event}")
             
             if event == "connected":
-                logger.info(f"Twilio WebSocket connected for call {call_sid}")
+                logger.info(f"{call_sid} çağrısı için Twilio WebSocket bağlandı")
                 
             elif event == "start":
                 stream_sid = data.get("streamSid")
                 if stream_sid:
                     voice_handler.sessions[call_sid]["stream_sid"] = stream_sid
-                    logger.info(f"Twilio stream started for call {call_sid} with streamSid {stream_sid}")
+                    logger.info(f"{call_sid} çağrısı için Twilio akışı {stream_sid} akış kimliği ile başladı")
                     await voice_handler._send_greeting(websocket, call_sid)
                     
             elif event == "media":
                 media = data.get("media") or {}
                 payload = media.get("payload")
                 if payload:
-                    logger.debug(f"Processing audio chunk for {call_sid}")
+                    logger.debug(f"{call_sid} için ses parçası işleniyor")
                     await voice_handler._process_audio_chunk(
                         websocket,
                         call_sid,
@@ -67,19 +67,19 @@ async def audio_websocket(
                     )
                     
             elif event == "stop":
-                logger.info(f"Twilio stream stopped for call {call_sid}")
+                logger.info(f"{call_sid} çağrısı için Twilio akışı durduruldu")
                 break
                 
     except WebSocketDisconnect:
-        logger.info(f"WebSocket disconnected for call {call_sid}")
+        logger.info(f"{call_sid} çağrısı için WebSocket bağlantısı kesildi")
     except Exception as e:
-        logger.error(f"Error in WebSocket for call {call_sid}: {e}", exc_info=True)
+        logger.error(f"{call_sid} çağrısında WebSocket hatası: {e}", exc_info=True)
     finally:
-        # Clean up session
+        # Oturumu temizle
         if call_sid in voice_handler.sessions:
             del voice_handler.sessions[call_sid]
         await call_manager.end_call(call_sid)
-        logger.info(f"WebSocket closed for call {call_sid}")
+        logger.info(f"{call_sid} çağrısı için WebSocket kapatıldı")
 
 
 @router.websocket("/ws/client/{session_id}")
@@ -87,24 +87,24 @@ async def client_websocket(
     websocket: WebSocket,
     session_id: str
 ):
-    """WebSocket endpoint for web clients (future feature)"""
+    """Web istemcileri için WebSocket uç noktası (gelecek özellik)"""
     await websocket.accept()
-    logger.info(f"Client WebSocket connected: {session_id}")
+    logger.info(f"İstemci WebSocket bağlandı: {session_id}")
     
     try:
         while True:
-            # Handle client messages
+            # İstemci mesajlarını işle
             data = await websocket.receive_json()
             message_type = data.get("type")
             
             if message_type == "audio":
-                # Process audio from client
+                # İstemciden gelen sesi işle
                 pass
             elif message_type == "control":
-                # Handle control messages
+                # Kontrol mesajlarını işle
                 pass
                 
     except WebSocketDisconnect:
-        logger.info(f"Client WebSocket disconnected: {session_id}")
+        logger.info(f"İstemci WebSocket bağlantısı kesildi: {session_id}")
     except Exception as e:
-        logger.error(f"Error in client WebSocket {session_id}: {e}", exc_info=True)
+        logger.error(f"İstemci WebSocket {session_id} hatası: {e}", exc_info=True)
