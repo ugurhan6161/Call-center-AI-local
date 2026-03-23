@@ -16,8 +16,8 @@ PROJECT_ROOT = Path(__file__).parent.parent.parent
 class Settings(BaseSettings):
     """Application settings with environment variable support"""
     
-    # Application
-    app_name: str = "Call Center AI"
+    # Uygulama
+    app_name: str = "Çağrı Merkezi Yapay Zeka"
     app_version: str = "1.0.0"
     environment: str = Field("development", env="ENVIRONMENT")
     debug: bool = Field(False, env="DEBUG")
@@ -47,8 +47,8 @@ class Settings(BaseSettings):
     tts_model: str = Field("kokoro", env="TTS_MODEL")
     tts_voice: str = Field("af_heart", env="TTS_VOICE")
     
-    # Agent settings
-    agent_name: str = Field("AI Assistant", env="AGENT_NAME")
+    # Ajan ayarları
+    agent_name: str = Field("Yapay Zeka Asistanı", env="AGENT_NAME")
     
     # Database
     postgres_host: str = Field("localhost", env="POSTGRES_HOST")

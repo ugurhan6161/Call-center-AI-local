@@ -17,12 +17,12 @@ router = APIRouter()
 
 @router.get("/health")
 async def health_check() -> Dict[str, str]:
-    """Basic health check"""
+    """Temel sağlık kontrolü"""
     return {
-        "status": "healthy",
-        "service": settings.app_name,
+        "status": "sağlıklı",
+        "servis": settings.app_name,
         "version": settings.app_version,
-        "environment": settings.environment
+        "ortam": settings.environment
     }
 
 
@@ -31,58 +31,58 @@ async def readiness_check(
     db: AsyncSession = Depends(get_db),
     redis = Depends(get_redis)
 ) -> Dict[str, Any]:
-    """Readiness check including dependencies"""
+    """Bağımlılıklar dahil hazırlık kontrolü"""
     checks = {
-        "status": "ready",
-        "checks": {
-            "database": False,
+        "status": "hazır",
+        "kontroller": {
+            "veritabanı": False,
             "redis": False,
-            "models": False,
-            "disk_space": False,
-            "memory": False
+            "modeller": False,
+            "disk_alanı": False,
+            "bellek": False
         }
     }
     
-    # Check database
+    # Veritabanı kontrolü
     try:
         await db.execute(text("SELECT 1"))
-        checks["checks"]["database"] = True
+        checks["kontroller"]["veritabanı"] = True
     except Exception as e:
-        checks["status"] = "not_ready"
-        checks["errors"] = {"database": str(e)}
+        checks["status"] = "hazır_değil"
+        checks["hatalar"] = {"veritabanı": str(e)}
     
-    # Check Redis
+    # Redis kontrolü
     try:
         await redis.ping()
-        checks["checks"]["redis"] = True
+        checks["kontroller"]["redis"] = True
     except Exception as e:
-        checks["status"] = "not_ready"
-        if "errors" not in checks:
-            checks["errors"] = {}
-        checks["errors"]["redis"] = str(e)
+        checks["status"] = "hazır_değil"
+        if "hatalar" not in checks:
+            checks["hatalar"] = {}
+        checks["hatalar"]["redis"] = str(e)
     
-    # Check disk space
+    # Disk alanı kontrolü
     disk_usage = psutil.disk_usage("/")
     if disk_usage.percent < 90:
-        checks["checks"]["disk_space"] = True
+        checks["kontroller"]["disk_alanı"] = True
     else:
-        checks["status"] = "not_ready"
-        if "errors" not in checks:
-            checks["errors"] = {}
-        checks["errors"]["disk_space"] = f"Disk usage at {disk_usage.percent}%"
+        checks["status"] = "hazır_değil"
+        if "hatalar" not in checks:
+            checks["hatalar"] = {}
+        checks["hatalar"]["disk_alanı"] = f"Disk kullanımı: %{disk_usage.percent}"
     
-    # Check memory
+    # Bellek kontrolü
     memory = psutil.virtual_memory()
     if memory.percent < 90:
-        checks["checks"]["memory"] = True
+        checks["kontroller"]["bellek"] = True
     else:
-        checks["status"] = "not_ready"
-        if "errors" not in checks:
-            checks["errors"] = {}
-        checks["errors"]["memory"] = f"Memory usage at {memory.percent}%"
+        checks["status"] = "hazır_değil"
+        if "hatalar" not in checks:
+            checks["hatalar"] = {}
+        checks["hatalar"]["bellek"] = f"Bellek kullanımı: %{memory.percent}"
     
-    # TODO: Check if models are loaded
-    checks["checks"]["models"] = True
+    # TODO: Modellerin yüklenip yüklenmediğini kontrol et
+    checks["kontroller"]["modeller"] = True
     
     return checks
 

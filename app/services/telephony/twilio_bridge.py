@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Twilio Bridge Service for Call Center AI
-Handles Twilio API integration and call routing
+Çağrı Merkezi Yapay Zeka için Twilio Köprü Servisi
+Twilio API entegrasyonunu ve çağrı yönlendirmeyi yönetir
 """
 
 import os
@@ -28,47 +28,47 @@ class TwilioBridge:
         self.webhook_url = os.getenv('TWILIO_WEBHOOK_URL')
 
         if not all([self.account_sid, self.auth_token, self.phone_number]):
-            raise ValueError("Missing Twilio credentials in environment variables")
+            raise ValueError("Ortam değişkenlerinde Twilio kimlik bilgileri eksik")
 
         self.client = Client(self.account_sid, self.auth_token)
-        logger.info(f"Twilio Bridge initialized with number: {self.phone_number}")
+        logger.info(f"Twilio Köprüsü {self.phone_number} numarası ile başlatıldı")
 
     def make_call(self, to_number, twiml_url=None):
-        """Initiate an outbound call"""
+        """Giden çağrı başlat"""
         try:
             call = self.client.calls.create(
                 to=to_number,
                 from_=self.phone_number,
-                # Our FastAPI server exposes /twilio/voice (not /twiml/voice)
+                # FastAPI sunucumuz /twilio/voice adresini gösterir
                 url=twiml_url or f"{self.webhook_url}/twilio/voice",
                 method='POST'
             )
-            logger.info(f"Call initiated to {to_number}, SID: {call.sid}")
+            logger.info(f"{to_number} numarasına çağrı başlatıldı, SID: {call.sid}")
             return call.sid
         except Exception as e:
-            logger.error(f"Error making call: {str(e)}")
+            logger.error(f"Çağrı yapılırken hata: {str(e)}")
             raise
 
     def send_sms(self, to_number, message):
-        """Send an SMS message"""
+        """SMS mesajı gönder"""
         try:
             message = self.client.messages.create(
                 to=to_number,
                 from_=self.phone_number,
                 body=message
             )
-            logger.info(f"SMS sent to {to_number}, SID: {message.sid}")
+            logger.info(f"{to_number} numarasına SMS gönderildi, SID: {message.sid}")
             return message.sid
         except Exception as e:
-            logger.error(f"Error sending SMS: {str(e)}")
+            logger.error(f"SMS gönderilirken hata: {str(e)}")
             raise
 
     def create_voice_response(self, message=None, action_url=None):
-        """Create a TwiML voice response"""
+        """TwiML sesli yanıt oluştur"""
         response = VoiceResponse()
 
         if message:
-            response.say(message, voice='Polly.Amy', language='en-US')
+            response.say(message, voice='Polly.Filiz', language='tr-TR')
 
         if action_url:
             response.redirect(action_url)
@@ -76,23 +76,24 @@ class TwilioBridge:
         return str(response)
 
     def handle_incoming_call(self, from_number, call_sid):
-        """Handle an incoming call"""
-        logger.info(f"Handling incoming call from {from_number}, SID: {call_sid}")
+        """Gelen çağrıyı işle"""
+        logger.info(f"{from_number} numarasından gelen çağrı işleniyor, SID: {call_sid}")
 
         response = VoiceResponse()
         response.say(
-            f"Welcome to {os.getenv('COMPANY_NAME', 'AI Support Center')}. "
-            "Please hold while we connect you to an agent.",
-            voice='Polly.Amy'
+            f"{os.getenv('COMPANY_NAME', 'Yapay Zeka Destek Merkezi')}'e hoş geldiniz. "
+            "Bir temsilciye bağlanırken lütfen bekleyin.",
+            voice='Polly.Filiz',
+            language='tr-TR'
         )
 
-        # Connect to AI agent endpoint
+        # Yapay zeka ajanı uç noktasına bağlan
         response.redirect(f"{self.webhook_url}/ai/agent")
 
         return str(response)
 
     def get_call_status(self, call_sid):
-        """Get the status of a call"""
+        """Çağrı durumunu al"""
         try:
             call = self.client.calls(call_sid).fetch()
             return {
@@ -103,10 +104,10 @@ class TwilioBridge:
                 'direction': call.direction
             }
         except Exception as e:
-            logger.error(f"Error getting call status: {str(e)}")
+            logger.error(f"Çağrı durumu alınırken hata: {str(e)}")
             return None
 
 if __name__ == "__main__":
-    # Test the bridge
+    # Köprüyü test et
     bridge = TwilioBridge()
-    print(f"Twilio Bridge ready with number: {bridge.phone_number}")
+    print(f"Twilio Köprüsü hazır, numara: {bridge.phone_number}")

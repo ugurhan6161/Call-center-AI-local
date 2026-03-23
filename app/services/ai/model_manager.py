@@ -1,5 +1,5 @@
 """
-AI Model Manager - Coordinates all AI services
+Yapay Zeka Model Yöneticisi - Tüm yapay zeka servislerini koordine eder
 """
 import logging
 from typing import Optional, Dict, Any
@@ -42,38 +42,38 @@ class ModelManager:
         """
         async with self._loading_lock:
             if self._models_loaded and models is None:
-                logger.info("Models already loaded")
+                logger.info("Modeller zaten yüklü")
                 return
             
             models_to_load = models or ["stt", "tts", "llm"]
             
             try:
-                # Load STT
+                # STT yükle
                 if "stt" in models_to_load and self.stt is None:
-                    logger.info("Loading Speech-to-Text model...")
+                    logger.info("Konuşmadan Metne (STT) modeli yükleniyor...")
                     self.stt = WhisperSTT()
                     await self.stt.initialize()
-                    logger.info("STT model loaded successfully")
+                    logger.info("STT modeli başarıyla yüklendi")
                 
-                # Load TTS
+                # TTS yükle
                 if "tts" in models_to_load and self.tts is None:
-                    logger.info("Loading Text-to-Speech model...")
+                    logger.info("Metinden Konuşmaya (TTS) modeli yükleniyor...")
                     self.tts = KokoroTTS()
                     await self.tts.initialize()
-                    logger.info("TTS model loaded successfully")
+                    logger.info("TTS modeli başarıyla yüklendi")
                 
-                # Load LLM
+                # LLM yükle
                 if "llm" in models_to_load and self.llm is None:
-                    logger.info("Loading Language Model...")
+                    logger.info("Büyük Dil Modeli (LLM) yükleniyor...")
                     self.llm = OllamaLLM()
                     await self.llm.initialize()
-                    logger.info("LLM loaded successfully")
+                    logger.info("LLM başarıyla yüklendi")
                 
                 if models is None:
                     self._models_loaded = True
                     
             except Exception as e:
-                logger.error(f"Failed to load models: {e}", exc_info=True)
+                logger.error(f"Modeller yüklenemedi: {e}", exc_info=True)
                 raise
     
     async def unload_models(self, models: Optional[List[str]] = None):
@@ -87,17 +87,17 @@ class ModelManager:
         
         try:
             if "stt" in models_to_unload and self.stt is not None:
-                logger.info("Unloading STT model...")
+                logger.info("STT modeli bellekten kaldırılıyor...")
                 self.stt.unload()
                 self.stt = None
             
             if "tts" in models_to_unload and self.tts is not None:
-                logger.info("Unloading TTS model...")
+                logger.info("TTS modeli bellekten kaldırılıyor...")
                 self.tts.unload()
                 self.tts = None
             
             if "llm" in models_to_unload and self.llm is not None:
-                logger.info("Unloading LLM...")
+                logger.info("LLM bellekten kaldırılıyor...")
                 await self.llm.close()
                 self.llm = None
             
@@ -105,7 +105,7 @@ class ModelManager:
                 self._models_loaded = False
                 
         except Exception as e:
-            logger.error(f"Failed to unload models: {e}", exc_info=True)
+            logger.error(f"Modeller bellekten kaldırılamadı: {e}", exc_info=True)
     
     async def transcribe(self, audio: Any, **kwargs) -> Dict[str, Any]:
         """Transcribe audio to text"""
@@ -143,57 +143,57 @@ class ModelManager:
     async def health_check(self) -> Dict[str, Any]:
         """Perform health check on all models"""
         health = {
-            "status": "healthy",
-            "models": {}
+            "status": "sağlıklı",
+            "modeller": {}
         }
         
-        # Check STT
+        # STT kontrol et
         if self.stt is not None:
             try:
-                # Simple test with silence
+                # Sessizlik ile basit test
                 import numpy as np
                 silence = np.zeros(16000, dtype=np.float32)
                 result = await self.stt.transcribe(silence)
-                health["models"]["stt"] = {
-                    "status": "healthy",
+                health["modeller"]["stt"] = {
+                    "status": "sağlıklı",
                     "model": settings.whisper_model
                 }
             except Exception as e:
-                health["models"]["stt"] = {
-                    "status": "unhealthy",
-                    "error": str(e)
+                health["modeller"]["stt"] = {
+                    "status": "sağlıksız",
+                    "hata": str(e)
                 }
-                health["status"] = "degraded"
+                health["status"] = "bozulmuş"
         
-        # Check TTS
+        # TTS kontrol et
         if self.tts is not None:
             try:
                 result = await self.tts.synthesize("Test")
-                health["models"]["tts"] = {
-                    "status": "healthy",
+                health["modeller"]["tts"] = {
+                    "status": "sağlıklı",
                     "model": settings.tts_model
                 }
             except Exception as e:
-                health["models"]["tts"] = {
-                    "status": "unhealthy",
-                    "error": str(e)
+                health["modeller"]["tts"] = {
+                    "status": "sağlıksız",
+                    "hata": str(e)
                 }
-                health["status"] = "degraded"
+                health["status"] = "bozulmuş"
         
-        # Check LLM
+        # LLM kontrol et
         if self.llm is not None:
             try:
-                result = await self.llm.generate("Hello", max_tokens=5)
-                health["models"]["llm"] = {
-                    "status": "healthy",
+                result = await self.llm.generate("Merhaba", max_tokens=5)
+                health["modeller"]["llm"] = {
+                    "status": "sağlıklı",
                     "model": settings.ollama_model
                 }
             except Exception as e:
-                health["models"]["llm"] = {
-                    "status": "unhealthy",
-                    "error": str(e)
+                health["modeller"]["llm"] = {
+                    "status": "sağlıksız",
+                    "hata": str(e)
                 }
-                health["status"] = "degraded"
+                health["status"] = "bozulmuş"
         
         return health
 

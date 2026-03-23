@@ -1,5 +1,5 @@
 """
-Text-to-Speech service using Kokoro
+Kokoro kullanan Metinden Konuşmaya (TTS) servisi
 """
 import logging
 from typing import Optional, Dict, Any, List
@@ -28,7 +28,7 @@ class KokoroTTS:
     def _ensure_model_loaded(self):
         """Lazy load the Kokoro model"""
         if self._pipeline is None:
-            logger.info(f"Loading Kokoro TTS model")
+            logger.info(f"Kokoro TTS modeli yükleniyor")
             
             # Initialize Kokoro pipeline
             self._pipeline = KPipeline(
@@ -36,7 +36,7 @@ class KokoroTTS:
                 cache_dir=str(settings.models_path / "tts")
             )
             
-            logger.info("Kokoro TTS model loaded successfully")
+            logger.info("Kokoro TTS modeli başarıyla yüklendi")
     
     async def synthesize(
         self,
@@ -128,7 +128,7 @@ class KokoroTTS:
             }
             
         except Exception as e:
-            logger.error(f"TTS synthesis error: {e}", exc_info=True)
+            logger.error(f"TTS sentez hatası: {e}", exc_info=True)
             raise
     
     async def get_available_voices(self) -> List[Dict[str, str]]:
@@ -148,4 +148,4 @@ class KokoroTTS:
             del self._pipeline
             self._pipeline = None
         
-        logger.info("Kokoro TTS model unloaded")
+        logger.info("Kokoro TTS modeli bellekten kaldırıldı")

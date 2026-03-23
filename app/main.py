@@ -23,8 +23,8 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Application lifespan events"""
     # Startup
-    logger.info(f"Starting {settings.app_name} v{settings.app_version}")
-    logger.info(f"Environment: {settings.environment}")
+    logger.info(f"{settings.app_name} v{settings.app_version} başlatılıyor")
+    logger.info(f"Ortam: {settings.environment}")
     
     # Initialize database
     await create_db_tables()
@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
     yield
     
     # Shutdown
-    logger.info("Shutting down application")
+    logger.info("Uygulama kapatılıyor")
     await model_manager.unload_models()
 
 
@@ -46,7 +46,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="Production-ready AI-powered call center solution",
+    description="Üretime hazır, yapay zeka destekli çağrı merkezi çözümü",
     docs_url="/docs" if settings.debug else None,
     redoc_url="/redoc" if settings.debug else None,
     openapi_url="/openapi.json" if settings.debug else None,
@@ -77,11 +77,11 @@ if settings.enable_metrics:
 @app.exception_handler(Exception)
 async def general_exception_handler(request: Request, exc: Exception):
     """Handle uncaught exceptions"""
-    logger.error(f"Unhandled exception: {exc}", exc_info=True)
+    logger.error(f"İşlenemeyen hata: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,
         content={
-            "detail": "Internal server error" if not settings.debug else str(exc)
+            "detail": "Sunucu hatası" if not settings.debug else str(exc)
         }
     )
 
@@ -118,7 +118,7 @@ app.include_router(
 async def root():
     """Root endpoint"""
     return {
-        "message": f"Welcome to {settings.app_name}",
+        "message": f"{settings.app_name} sistemine hoş geldiniz",
         "version": settings.app_version,
         "docs": "/docs" if settings.debug else None
     }

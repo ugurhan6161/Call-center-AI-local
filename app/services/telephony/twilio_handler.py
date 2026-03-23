@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Twilio Voice Handler for Call Center AI
-Manages real-time voice processing, transcription, and AI responses
+Çağrı Merkezi Yapay Zeka için Twilio Ses İşleyicisi
+Gerçek zamanlı ses işleme, transkripsiyon ve yapay zeka yanıtlarını yönetir
 """
 
 import os
@@ -58,9 +58,9 @@ class TwilioVoiceHandler:
         self.silence_threshold = int(os.getenv('AUDIO_SILENCE_THRESHOLD', '10'))
 
         # Agent settings
-        self.agent_name = os.getenv('AGENT_NAME', 'Alex')
-        self.company_name = os.getenv('COMPANY_NAME', 'AI Support Center')
-        self.personality = os.getenv('AGENT_PERSONALITY', 'professional, helpful, empathetic')
+        self.agent_name = os.getenv('AGENT_NAME', 'Yapay Zeka')
+        self.company_name = os.getenv('COMPANY_NAME', 'Yapay Zeka Destek Merkezi')
+        self.personality = os.getenv('AGENT_PERSONALITY', 'profesyonel, yardımsever, empatik')
 
         # Conversation settings
         self.context_turns = int(os.getenv('CONVERSATION_CONTEXT_TURNS', '3'))
@@ -72,7 +72,7 @@ class TwilioVoiceHandler:
         # Local audio processor (Whisper-tiny STT + Kokoro TTS)
         self.audio_processor = AudioProcessor()
 
-        logger.info("Twilio Voice Handler initialized")
+        logger.info("Twilio Ses İşleyicisi başlatıldı")
 
     async def create_stream_response(self, call_sid: str) -> str:
         """Create a TwiML response with media streaming"""
@@ -80,9 +80,9 @@ class TwilioVoiceHandler:
 
         # Initial greeting – use a Twilio-supported voice (do NOT derive from agent name)
         response.say(
-            f"Hello, this is {self.agent_name} from {self.company_name}. How can I help you today?",
-            voice="Polly.Amy",
-            language="en-US",
+            f"Merhaba, ben {self.agent_name}, {self.company_name}'den. Size nasıl yardımcı olabilirim?",
+            voice="Polly.Filiz",
+            language="tr-TR",
         )
 
         # Build a valid WebSocket URL for Twilio Media Streams
@@ -106,9 +106,9 @@ class TwilioVoiceHandler:
         return str(response)
 
     async def handle_audio_stream(self, websocket, path):
-        """Handle WebSocket audio stream from Twilio"""
+        """Twilio'dan gelen WebSocket ses akışını işle"""
         call_sid = path.split('/')[-1]
-        logger.info(f"Audio stream connected for call: {call_sid}")
+        logger.info(f"Çağrı için ses akışı bağlandı: {call_sid}")
 
         # Initialize session
         self.sessions[call_sid] = {
@@ -125,11 +125,11 @@ class TwilioVoiceHandler:
                 event = data.get('event')
 
                 if event == 'connected':
-                    logger.info(f"Stream connected for call {call_sid}")
+                    logger.info(f"{call_sid} çağrısı için akış bağlandı")
                     await self._send_greeting(websocket, call_sid)
 
                 elif event == 'media':
-                    # Process incoming audio
+                    # Gelen sesi işle
                     await self._process_audio_chunk(
                         websocket,
                         call_sid,
@@ -137,37 +137,37 @@ class TwilioVoiceHandler:
                     )
 
                 elif event == 'stop':
-                    logger.info(f"Stream stopped for call {call_sid}")
+                    logger.info(f"{call_sid} çağrısı için akış durduruldu")
                     break
 
         except Exception as e:
-            logger.error(f"Error in audio stream for {call_sid}: {str(e)}")
+            logger.error(f"{call_sid} için ses akışında hata: {str(e)}")
         finally:
-            # Cleanup session
+            # Oturumu temizle
             if call_sid in self.sessions:
                 del self.sessions[call_sid]
-            logger.info(f"Audio stream closed for call: {call_sid}")
+            logger.info(f"Çağrı için ses akışı kapatıldı: {call_sid}")
 
     async def _process_audio_chunk(self, websocket, call_sid: str, audio_payload: str):
-        """Process incoming audio chunk - SIMPLIFIED FOR TESTING"""
-        logger.debug(f"_process_audio_chunk called for {call_sid}")
+        """Gelen ses parçasını işle - TEST İÇİN BASİTLEŞTİRİLMİŞ"""
+        logger.debug(f"_process_audio_chunk {call_sid} için çağrıldı")
         try:
             session = self.sessions.get(call_sid)
             if not session:
-                logger.error(f"No session found for call {call_sid}")
-                logger.error(f"Available sessions: {list(self.sessions.keys())}")
+                logger.error(f"{call_sid} için oturum bulunamadı")
+                logger.error(f"Mevcut oturumlar: {list(self.sessions.keys())}")
                 return
-            logger.debug(f"Session found for {call_sid}")
+            logger.debug(f"{call_sid} için oturum bulundu")
 
             # Decode audio
             audio_data = base64.b64decode(audio_payload)
             
-            # Log first chunk
+            # İlk parçayı kaydet
             if not session.get('first_chunk_logged'):
-                logger.info(f"First audio chunk received: {len(audio_data)} bytes for call {call_sid}")
+                logger.info(f"İlk ses parçası alındı: {len(audio_data)} bayt, çağrı: {call_sid}")
                 session['first_chunk_logged'] = True
             else:
-                logger.debug(f"Audio chunk {len(audio_data)} bytes for call {call_sid}")
+                logger.debug(f"Ses parçası {len(audio_data)} bayt, çağrı: {call_sid}")
         
             # Skip processing if assistant is speaking
             if session.get('is_speaking', False):
@@ -180,16 +180,16 @@ class TwilioVoiceHandler:
             # Initialize simple timer
             if 'test_timer' not in session:
                 session['test_timer'] = current_time
-                logger.info(f"Timer initialized for call {call_sid}")
+                logger.info(f"{call_sid} çağrısı için zamanlayıcı başlatıldı")
         
             # Process every 3 seconds for testing
             time_elapsed = current_time - session['test_timer']
             buffer_size = len(session['audio_buffer'])
             
-            logger.debug(f"Timer check: elapsed={time_elapsed:.1f}s, buffer_size={buffer_size}")
+            logger.debug(f"Zamanlayıcı kontrolü: geçen={time_elapsed:.1f}s, tampon_boyutu={buffer_size}")
             
-            if time_elapsed >= 3.0 and buffer_size >= 16000:  # 3 seconds and at least 2 seconds of audio
-                logger.info(f"TEST MODE: Processing after {time_elapsed:.1f}s, buffer: {buffer_size} bytes")
+            if time_elapsed >= 3.0 and buffer_size >= 16000:  # 3 saniye ve en az 2 saniyelik ses
+                logger.info(f"TEST MODU: {time_elapsed:.1f}s sonra işleniyor, tampon: {buffer_size} bayt")
                 
                 # Reset timer
                 session['test_timer'] = current_time
@@ -205,12 +205,12 @@ class TwilioVoiceHandler:
                     # Check audio energy before sending to Whisper
                     audio_array = np.frombuffer(audio_to_process, dtype=np.uint8)
                     energy = np.mean(np.abs(audio_array.astype(np.float32) - 128))
-                    logger.info(f"Audio energy: {energy:.2f}, buffer size: {len(audio_to_process)} bytes")
+                    logger.info(f"Ses enerjisi: {energy:.2f}, tampon boyutu: {len(audio_to_process)} bayt")
                     
-                    # Send to Whisper
-                    logger.info(f"Sending {len(audio_to_process)} bytes to Whisper")
+                    # Whisper'a gönder
+                    logger.info(f"Whisper'a {len(audio_to_process)} bayt gönderiliyor")
                     transcript = await self._transcribe_audio(audio_to_process)
-                    logger.info(f"Whisper result: '{transcript}'")
+                    logger.info(f"Whisper sonucu: '{transcript}'")
                     
                     if transcript and transcript.strip():
                         # Add to conversation
@@ -220,32 +220,32 @@ class TwilioVoiceHandler:
                             'timestamp': datetime.now().isoformat()
                         })
                         
-                        # Get AI response
-                        logger.info(f"Getting AI response for: '{transcript}'")
+                        # Yapay zeka yanıtı al
+                        logger.info(f"Şu transkripsiyon için yapay zeka yanıtı alınıyor: '{transcript}'")
                         response = await self._get_ai_response(session['conversation'])
                         
                         if response:
-                            # Add to conversation
+                            # Konuşmaya ekle
                             session['conversation'].append({
                                 'role': 'assistant',
                                 'content': response,
                                 'timestamp': datetime.now().isoformat()
                             })
                             
-                            # Send TTS
-                            logger.info(f"Sending TTS response: '{response}'")
+                            # TTS gönder
+                            logger.info(f"TTS yanıtı gönderiliyor: '{response}'")
                             await self._send_speech_response(websocket, call_sid, response)
                             
                             # Wait dynamically based on response length
                             words = len(response.split())
                             wait_time = max(2.0, words / 2.5 + 1.0)
-                            logger.debug(f"Waiting {wait_time:.1f}s after response")
+                            logger.debug(f"Yanıt sonrası {wait_time:.1f}s bekleniyor")
                             await asyncio.sleep(wait_time)
                     else:
-                        logger.warning("No transcript received or empty transcript")
+                        logger.warning("Transkripsiyon alınamadı veya boş")
                         
                 except Exception as e:
-                    logger.error(f"Processing error: {str(e)}", exc_info=True)
+                    logger.error(f"İşleme hatası: {str(e)}", exc_info=True)
                 finally:
                     session['is_speaking'] = False
                     
@@ -407,12 +407,12 @@ class TwilioVoiceHandler:
         """  # End of commented VAD logic
             
         except Exception as e:
-            logger.error(f"Error processing audio chunk: {str(e)}", exc_info=True)
+            logger.error(f"Ses parçası işlenirken hata: {str(e)}", exc_info=True)
 
     async def _transcribe_audio(self, audio_data: bytearray) -> Optional[str]:
-        """Transcribe audio using local Whisper-tiny via AudioProcessor."""
+        """Sesi AudioProcessor aracılığıyla yerel Whisper-tiny ile metne dönüştür."""
         try:
-            # Twilio sends μ-law 8kHz audio by default; AudioProcessor knows how to handle that.
+            # Twilio varsayılan olarak μ-law 8kHz ses gönderir; AudioProcessor bunu işlemeyi bilir.
             text = await self.audio_processor.transcribe_audio(
                 bytes(audio_data),
                 is_ulaw=True,
@@ -420,33 +420,33 @@ class TwilioVoiceHandler:
             return text or None
 
         except Exception as e:
-            logger.error(f"Transcription error: {str(e)}")
+            logger.error(f"Transkripsiyon hatası: {str(e)}")
             return None
 
     async def _get_ai_response(self, conversation: List[Dict]) -> Optional[str]:
-        """Get response from Ollama LLM"""
+        """Ollama LLM'den yanıt al"""
         try:
             async with aiohttp.ClientSession() as session:
-                # Prepare conversation context
+                # Konuşma bağlamını hazırla
                 messages = []
 
-                # System prompt
+                # Sistem istemi
                 messages.append({
                     'role': 'system',
-                    'content': f"""You are {self.agent_name}, a customer service agent at {self.company_name}.
-Your personality: {self.personality}
+                    'content': f"""Sen {self.company_name}'de müşteri hizmetleri temsilcisi olan {self.agent_name}'sin.
+Kişiliğin: {self.personality}
 
-CRITICAL INSTRUCTIONS:
-- Keep responses VERY SHORT - maximum 1-2 sentences
-- Only speak when necessary
-- Wait for the customer to finish their complete thought
-- Do not over-explain or ramble
-- Simple acknowledgments like "Yes", "I understand", "Sure" are perfect
-- Only provide detailed information when specifically asked
-- Never repeat what you just said
-- Be natural and conversational, not robotic
+KRİTİK TALİMATLAR:
+- Yanıtları ÇOK KISA tut - maksimum 1-2 cümle
+- Yalnızca gerektiğinde konuş
+- Müşterinin düşüncesini tamamlamasını bekle
+- Aşırı açıklama yapma veya uzun konuşma
+- "Evet", "Anlıyorum", "Tabii" gibi basit onaylar mükemmeldir
+- Ayrıntılı bilgiyi yalnızca sorulduğunda ver
+- Az önce söylediğini tekrarlama
+- Doğal ve sohbet havasında ol, robotik olma
 
-Remember: This is a phone call. Short, natural responses only."""
+Unutma: Bu bir telefon görüşmesi. Yalnızca kısa ve doğal yanıtlar ver."""
                 })
 
                 # Add recent conversation (limited by context_turns)
@@ -473,10 +473,10 @@ Remember: This is a phone call. Short, natural responses only."""
                 ) as response:
                     if response.status == 200:
                         result = await response.json()
-                        # Debug log to see what Ollama returns
-                        logger.debug(f"Ollama response: {result}")
+                        # Ollama'nın ne döndürdüğünü görmek için hata ayıklama kaydı
+                        logger.debug(f"Ollama yanıtı: {result}")
                         
-                        # Handle different response formats
+                        # Farklı yanıt formatlarını işle
                         if isinstance(result.get('message'), dict):
                             return result.get('message', {}).get('content', '').strip()
                         elif isinstance(result.get('message'), str):
@@ -484,26 +484,26 @@ Remember: This is a phone call. Short, natural responses only."""
                         elif 'response' in result:
                             return result.get('response', '').strip()
                         else:
-                            logger.error(f"Unexpected Ollama response format: {result}")
-                            return "I'm having trouble processing that."
+                            logger.error(f"Beklenmeyen Ollama yanıt formatı: {result}")
+                            return "Bunu işlemekte güçlük çekiyorum."
                     else:
-                        logger.error(f"Ollama error: {response.status}")
+                        logger.error(f"Ollama hatası: {response.status}")
                         return None
 
         except Exception as e:
-            logger.error(f"AI response error: {str(e)}")
-            return "I'm having trouble understanding. Could you please repeat that?"
+            logger.error(f"Yapay zeka yanıt hatası: {str(e)}")
+            return "Anlamakta güçlük çekiyorum. Lütfen tekrar söyler misiniz?"
 
     async def _send_speech_response(self, websocket, call_sid: str, text: str):
-        """Convert text to speech (local Kokoro) and send via WebSocket."""
+        """Metni konuşmaya dönüştür (yerel Kokoro) ve WebSocket aracılığıyla gönder."""
         try:
-            # Generate μ-law 8kHz audio using AudioProcessor (Kokoro TTS).
-            logger.debug(f"Synthesizing speech for text: {text[:50]}...")
+            # AudioProcessor (Kokoro TTS) kullanarak μ-law 8kHz ses üret.
+            logger.debug(f"Metin için konuşma sentezleniyor: {text[:50]}...")
             audio_data = await self.audio_processor.synthesize_speech(
                 text,
                 voice="af_heart",
             )
-            logger.debug(f"Audio data type: {type(audio_data)}, length: {len(audio_data) if audio_data else 0}")
+            logger.debug(f"Ses verisi türü: {type(audio_data)}, uzunluk: {len(audio_data) if audio_data else 0}")
 
             if audio_data:
                 # Send audio to Twilio via WebSocket
@@ -515,7 +515,7 @@ Remember: This is a phone call. Short, natural responses only."""
                 stream_sid = session.get('stream_sid')
                 
                 if not stream_sid:
-                    logger.warning(f"No stream_sid found for call {call_sid}, using call_sid as fallback")
+                    logger.warning(f"{call_sid} için stream_sid bulunamadı, call_sid yedek olarak kullanılıyor")
                     stream_sid = call_sid
                 
                 payload = base64.b64encode(audio_data).decode("utf-8")
@@ -528,7 +528,7 @@ Remember: This is a phone call. Short, natural responses only."""
                 }
 
                 await websocket.send_text(json.dumps(message))
-                logger.info("Sent speech response for call %s", call_sid)
+                logger.info("%s çağrısı için konuşma yanıtı gönderildi", call_sid)
                 
                 # Send a mark event to know when audio finishes playing
                 mark_message = {
@@ -539,16 +539,16 @@ Remember: This is a phone call. Short, natural responses only."""
                     }
                 }
                 await websocket.send_text(json.dumps(mark_message))
-                logger.debug(f"Sent mark event for call {call_sid}")
+                logger.debug(f"{call_sid} çağrısı için işaret olayı gönderildi")
 
         except Exception as e:
-            logger.error(f"Speech response error: {str(e)}", exc_info=True)
+            logger.error(f"Konuşma yanıtı hatası: {str(e)}", exc_info=True)
 
     async def _text_to_speech(self, text: str) -> Optional[bytes]:
         """
-        Backwards-compatible wrapper: delegate to AudioProcessor-based TTS.
+        Geriye dönük uyumlu sarmalayıcı: AudioProcessor tabanlı TTS'ye yönlendir.
 
-        Kept for potential re-use; main flow calls _send_speech_response directly.
+        Olası yeniden kullanım için tutuldu; ana akış doğrudan _send_speech_response'ı çağırır.
         """
         try:
             return await self.audio_processor.synthesize_speech(
@@ -556,36 +556,36 @@ Remember: This is a phone call. Short, natural responses only."""
                 voice="af_heart",
             )
         except Exception as e:
-            logger.error(f"TTS error: {str(e)}")
+            logger.error(f"TTS hatası: {str(e)}")
             return None
 
     async def _send_greeting(self, websocket, call_sid: str):
-        """Send initial greeting"""
-        greeting = f"Hello, this is {self.agent_name}. How can I help?"
+        """İlk karşılama mesajını gönder"""
+        greeting = f"Merhaba, ben {self.agent_name}. Size nasıl yardımcı olabilirim?"
         await self._send_speech_response(websocket, call_sid, greeting)
 
     def handle_gather_input(self, digits: str, call_sid: str) -> str:
-        """Handle DTMF input from user"""
+        """Kullanıcıdan gelen DTMF girişini işle"""
         response = VoiceResponse()
 
-        # Process based on digits
+        # Rakamlara göre işle
         if digits == "1":
-            response.say("Connecting you to sales.", voice='Polly.Amy')
-            response.dial("+1234567890")  # Replace with actual number
+            response.say("Satış departmanına bağlanıyorsunuz.", voice='Polly.Filiz', language='tr-TR')
+            response.dial("+1234567890")  # Gerçek numara ile değiştirin
         elif digits == "2":
-            response.say("Connecting you to support.", voice='Polly.Amy')
+            response.say("Destek departmanına bağlanıyorsunuz.", voice='Polly.Filiz', language='tr-TR')
             response.redirect(f"/ai/agent/{call_sid}")
         elif digits == "3":
-            response.say("Please leave a message after the beep.", voice='Polly.Amy')
+            response.say("Bip sesinden sonra mesajınızı bırakabilirsiniz.", voice='Polly.Filiz', language='tr-TR')
             response.record(max_length=60, action="/voicemail/save")
         else:
-            response.say("Invalid option. Please try again.", voice='Polly.Amy')
+            response.say("Geçersiz seçenek. Lütfen tekrar deneyin.", voice='Polly.Filiz', language='tr-TR')
             response.redirect("/menu")
 
         return str(response)
 
     def create_menu_response(self) -> str:
-        """Create an IVR menu"""
+        """IVR menüsü oluştur"""
         response = VoiceResponse()
 
         gather = Gather(
@@ -596,9 +596,10 @@ Remember: This is a phone call. Short, natural responses only."""
         )
 
         gather.say(
-            f"Welcome to {self.company_name}. "
-            "Press 1 for sales, 2 for support, or 3 to leave a message.",
-            voice='Polly.Amy'
+            f"{self.company_name}'e hoş geldiniz. "
+            "Satış için 1'e, destek için 2'ye veya mesaj bırakmak için 3'e basın.",
+            voice='Polly.Filiz',
+            language='tr-TR'
         )
 
         response.append(gather)
@@ -609,22 +610,22 @@ Remember: This is a phone call. Short, natural responses only."""
         return str(response)
 
     async def get_call_summary(self, call_sid: str) -> Dict[str, Any]:
-        """Get summary of a call session"""
+        """Çağrı oturumunun özetini al"""
         if call_sid not in self.sessions:
-            return {'error': 'Session not found'}
+            return {'hata': 'Oturum bulunamadı'}
 
         session = self.sessions[call_sid]
 
-        # Generate summary using AI
-        summary_prompt = f"""Summarize this customer service call:
+        # Yapay zeka kullanarak özet üret
+        summary_prompt = f"""Bu müşteri hizmetleri görüşmesini özetle:
 
 {json.dumps(session['conversation'], indent=2)}
 
-Provide:
-1. Main issue/request
-2. Resolution provided
-3. Customer sentiment
-4. Follow-up needed (yes/no)
+Şunları belirt:
+1. Ana sorun/talep
+2. Sağlanan çözüm
+3. Müşteri duygu durumu
+4. Takip gerekli mi (evet/hayır)
 """
 
         summary = await self._get_ai_response([{
@@ -641,61 +642,62 @@ Provide:
         }
 
     def handle_voicemail(self, recording_url: str, call_sid: str) -> str:
-        """Handle voicemail recording"""
+        """Sesli posta kaydını işle"""
         response = VoiceResponse()
         response.say(
-            "Thank you for your message. We'll get back to you soon.",
-            voice='Polly.Amy'
+            "Mesajınız için teşekkürler. En kısa sürede geri döneceğiz.",
+            voice='Polly.Filiz',
+            language='tr-TR'
         )
         response.hangup()
 
-        # TODO: Process voicemail (transcribe, save, notify)
-        logger.info(f"Voicemail received for call {call_sid}: {recording_url}")
+        # TODO: Sesli postayı işle (transkripsiyon, kaydet, bildir)
+        logger.info(f"{call_sid} çağrısı için sesli posta alındı: {recording_url}")
 
         return str(response)
 
 
 class CallManager:
-    """Manages call lifecycle and routing"""
+    """Çağrı yaşam döngüsünü ve yönlendirmesini yönetir"""
 
     def __init__(self, voice_handler: TwilioVoiceHandler):
         self.voice_handler = voice_handler
         self.active_calls: Dict[str, Dict[str, Any]] = {}
 
     async def start_call(self, call_sid: str, from_number: str, to_number: str):
-        """Initialize a new call"""
+        """Yeni bir çağrı başlat"""
         self.active_calls[call_sid] = {
             'from': from_number,
             'to': to_number,
             'start_time': datetime.now(),
-            'status': 'initiated'
+            'status': 'başlatıldı'
         }
-        logger.info(f"Call started: {call_sid} from {from_number} to {to_number}")
+        logger.info(f"Çağrı başladı: {call_sid}, {from_number}'den {to_number}'e")
 
     async def end_call(self, call_sid: str):
-        """End a call and cleanup"""
+        """Çağrıyı sonlandır ve temizle"""
         if call_sid in self.active_calls:
             call_data = self.active_calls[call_sid]
             call_data['end_time'] = datetime.now()
-            call_data['status'] = 'completed'
+            call_data['status'] = 'tamamlandı'
 
-            # Get call summary
+            # Çağrı özetini al
             summary = await self.voice_handler.get_call_summary(call_sid)
 
-            # TODO: Save to database
-            logger.info(f"Call ended: {call_sid}, duration: {summary.get('duration')} seconds")
+            # TODO: Veritabanına kaydet
+            logger.info(f"Çağrı sona erdi: {call_sid}, süre: {summary.get('duration')} saniye")
 
-            # Cleanup
+            # Temizle
             del self.active_calls[call_sid]
 
 
 if __name__ == "__main__":
-    # Test initialization
+    # Test başlatma
     handler = TwilioVoiceHandler()
     manager = CallManager(handler)
 
-    print(f"Voice Handler initialized for {handler.company_name}")
-    print(f"Agent: {handler.agent_name}")
-    print(f"Using Whisper model: {handler.whisper_model}")
-    print(f"Using Ollama model: {handler.ollama_model}")
-    print(f"Using Piper voice: {handler.piper_voice}")
+    print(f"Ses İşleyicisi başlatıldı: {handler.company_name}")
+    print(f"Ajan: {handler.agent_name}")
+    print(f"Kullanılan Whisper modeli: {handler.whisper_model}")
+    print(f"Kullanılan Ollama modeli: {handler.ollama_model}")
+    print(f"Kullanılan Piper sesi: {handler.piper_voice}")

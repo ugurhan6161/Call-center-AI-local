@@ -1,5 +1,5 @@
 """
-Webhooks for Twilio integration
+Twilio entegrasyonu için webhook'lar
 """
 import logging
 from fastapi import APIRouter, Request, Response
@@ -14,24 +14,25 @@ logger = logging.getLogger(__name__)
 
 @router.post("/voice")
 async def twilio_voice_webhook(request: Request) -> Response:
-    """Handle incoming Twilio voice webhook"""
+    """Gelen Twilio sesli webhook'unu işle"""
     form_data = await request.form()
     call_sid = form_data.get("CallSid")
     from_number = form_data.get("From")
     to_number = form_data.get("To")
     
-    logger.info(f"Incoming call {call_sid} from {from_number} to {to_number}")
+    logger.info(f"{from_number} numarasından {to_number} numarasına gelen çağrı: {call_sid}")
     
-    # Create TwiML response
+    # TwiML yanıtı oluştur
     response = VoiceResponse()
     
-    # Say initial greeting
+    # İlk karşılama mesajını söyle
     response.say(
-        f"Hello, this is {settings.agent_name or 'your AI assistant'}. How can I help you today?",
-        voice="Polly.Amy"
+        f"Merhaba, ben {settings.agent_name or 'yapay zeka asistanınız'}. Size nasıl yardımcı olabilirim?",
+        voice="Polly.Filiz",
+        language="tr-TR"
     )
     
-    # Connect to WebSocket for streaming
+    # WebSocket akışı için bağlan
     connect = Connect()
     stream = Stream(
         url=f"wss://{settings.public_url.replace('http://', '').replace('https://', '')}/api/v1/ws/audio/{call_sid}"
@@ -40,7 +41,7 @@ async def twilio_voice_webhook(request: Request) -> Response:
     connect.append(stream)
     response.append(connect)
     
-    # Keep the call alive
+    # Çağrıyı canlı tut
     response.pause(length=3600)
     
     return Response(content=str(response), media_type="application/xml")
@@ -48,28 +49,28 @@ async def twilio_voice_webhook(request: Request) -> Response:
 
 @router.post("/status")
 async def twilio_status_webhook(request: Request) -> Response:
-    """Handle Twilio call status updates"""
+    """Twilio çağrı durum güncellemelerini işle"""
     form_data = await request.form()
     call_sid = form_data.get("CallSid")
     call_status = form_data.get("CallStatus")
     
-    logger.info(f"Call {call_sid} status update: {call_status}")
+    logger.info(f"{call_sid} çağrısı durum güncellemesi: {call_status}")
     
-    # TODO: Update call record in database
+    # TODO: Veritabanındaki çağrı kaydını güncelle
     
     return PlainTextResponse("OK")
 
 
 @router.post("/recording")
 async def twilio_recording_webhook(request: Request) -> Response:
-    """Handle Twilio recording status"""
+    """Twilio kayıt durumunu işle"""
     form_data = await request.form()
     recording_sid = form_data.get("RecordingSid")
     recording_url = form_data.get("RecordingUrl")
     call_sid = form_data.get("CallSid")
     
-    logger.info(f"Recording {recording_sid} for call {call_sid} available at {recording_url}")
+    logger.info(f"{call_sid} çağrısına ait {recording_sid} kaydı {recording_url} adresinde mevcut")
     
-    # TODO: Store recording URL in database
+    # TODO: Kayıt URL'sini veritabanında sakla
     
     return PlainTextResponse("OK")

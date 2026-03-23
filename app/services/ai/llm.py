@@ -1,5 +1,5 @@
 """
-Language Model service using Ollama
+Ollama kullanan Büyük Dil Modeli servisi
 """
 import logging
 from typing import Optional, Dict, Any, List, AsyncGenerator
@@ -38,10 +38,10 @@ class OllamaLLM:
                     models = [m["name"] for m in data.get("models", [])]
                     
                     if self.model not in models:
-                        logger.info(f"Pulling Ollama model: {self.model}")
+                        logger.info(f"Ollama modeli çekiliyor: {self.model}")
                         await self._pull_model()
         except Exception as e:
-            logger.error(f"Failed to check Ollama models: {e}")
+            logger.error(f"Ollama modelleri kontrol edilemedi: {e}")
     
     async def _pull_model(self):
         """Pull model from Ollama registry"""
@@ -54,9 +54,9 @@ class OllamaLLM:
                     if line:
                         data = json.loads(line)
                         if "status" in data:
-                            logger.info(f"Pulling model: {data['status']}")
+                            logger.info(f"Model çekiliyor: {data['status']}")
         except Exception as e:
-            logger.error(f"Failed to pull model: {e}")
+            logger.error(f"Model çekilemedi: {e}")
             raise
     
     async def generate(
@@ -110,7 +110,7 @@ class OllamaLLM:
             else:
                 return await self._generate(request_data)
         except Exception as e:
-            logger.error(f"LLM generation error: {e}", exc_info=True)
+            logger.error(f"LLM üretim hatası: {e}", exc_info=True)
             raise
     
     async def _generate(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -120,7 +120,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             data = await response.json()
             
@@ -145,7 +145,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             async for line in response.content:
                 if line:
@@ -200,7 +200,7 @@ class OllamaLLM:
             else:
                 return await self._chat(request_data)
         except Exception as e:
-            logger.error(f"LLM chat error: {e}", exc_info=True)
+            logger.error(f"LLM sohbet hatası: {e}", exc_info=True)
             raise
     
     async def _chat(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -210,7 +210,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             data = await response.json()
             
@@ -232,7 +232,7 @@ class OllamaLLM:
             json=request_data
         ) as response:
             if response.status != 200:
-                raise Exception(f"Ollama error: {response.status}")
+                raise Exception(f"Ollama hatası: {response.status}")
             
             async for line in response.content:
                 if line:

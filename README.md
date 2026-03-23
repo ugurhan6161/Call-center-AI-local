@@ -1,615 +1,588 @@
-# Local Call Center AI
+# Yerel Çağrı Merkezi Yapay Zeka
 
-A production-ready, fully local implementation of an AI-powered call center solution. This project is inspired by and based on [Microsoft's Call Center AI](https://github.com/microsoft/call-center-ai), but redesigned to run entirely on-premise without dependency on cloud services.
+Yapay zeka destekli, tamamen yerel çalışan, üretime hazır bir çağrı merkezi çözümü. Bu proje, [Microsoft'un Call Center AI](https://github.com/microsoft/call-center-ai) projesinden ilham alınarak geliştirilmiş olup bulut servislerine bağımlı olmadan tamamen şirket içinde çalışacak şekilde yeniden tasarlanmıştır.
 
-## Table of Contents
+## İçindekiler
 
-- [Overview](#overview)
-- [Architecture](#architecture)
-- [Features](#features)
-- [Technology Stack](#technology-stack)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Configuration](#configuration)
-- [Production Deployment](#production-deployment)
-- [Performance Optimization](#performance-optimization)
-- [Monitoring & Observability](#monitoring--observability)
-- [Security Considerations](#security-considerations)
-- [API Documentation](#api-documentation)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [License](#license)
+- [Genel Bakış](#genel-bakış)
+- [Mimari](#mimari)
+- [Özellikler](#özellikler)
+- [Teknoloji Yığını](#teknoloji-yığını)
+- [Gereksinimler](#gereksinimler)
+- [Hızlı Kurulum (Tek Komut)](#hızlı-kurulum-tek-komut)
+- [Adım Adım Kurulum](#adım-adım-kurulum)
+- [Yapılandırma](#yapılandırma)
+- [Uygulamayı Çalıştırma](#uygulamayı-çalıştırma)
+- [API Kullanımı](#api-kullanımı)
+- [İzleme ve Gözlemlenebilirlik](#i̇zleme-ve-gözlemlenebilirlik)
+- [Sorun Giderme](#sorun-giderme)
+- [Katkıda Bulunma](#katkıda-bulunma)
+- [Lisans](#lisans)
 
-## Overview
+---
 
-Local Call Center AI is an enterprise-grade, on-premise solution for automated customer service calls. Unlike the original Microsoft implementation which relies on Azure services, this implementation runs entirely on local infrastructure, providing:
+## Genel Bakış
 
-- **Complete Data Privacy**: All processing happens on-premise
-- **Cost Efficiency**: No cloud service fees after initial setup
-- **Low Latency**: Sub-200ms response times for voice interactions
-- **Customizability**: Full control over models and processing pipeline
+Yerel Çağrı Merkezi Yapay Zeka, otomatik müşteri hizmetleri aramaları için kurumsal düzeyde, şirket içi bir çözümdür. Azure servislerine dayanan orijinal Microsoft uygulamasının aksine, bu uygulama tamamen yerel altyapıda çalışarak şunları sağlar:
 
-### Key Differences from Microsoft's Implementation
+- **Tam Veri Gizliliği**: Tüm işlemler şirket içinde gerçekleşir
+- **Maliyet Verimliliği**: İlk kurulumdan sonra bulut servis ücreti yok
+- **Düşük Gecikme**: Sesli etkileşimler için 200ms altı yanıt süreleri
+- **Özelleştirilebilirlik**: Modeller ve işleme hattı üzerinde tam kontrol
 
-| Feature | Microsoft Call Center AI | Local Call Center AI |
-|---------|-------------------------|---------------------|
-| Speech-to-Text | Azure AI Speech | OpenAI Whisper-tiny (local) |
-| Text-to-Speech | Azure AI Speech | Kokoro TTS (local) |
-| LLM | Azure OpenAI | Ollama (llama3.2:3b) |
-| Telephony | Azure Communication Services | Twilio/Asterisk |
-| Infrastructure | Azure Container Apps | Docker/Kubernetes |
-| Data Storage | Azure Cosmos DB | Redis/PostgreSQL |
-| Search | Azure AI Search | Local vector DB |
+### Microsoft Uygulamasıyla Karşılaştırma
 
-## Architecture
+| Özellik | Microsoft Call Center AI | Yerel Çağrı Merkezi Yapay Zeka |
+|---------|-------------------------|-------------------------------|
+| Konuşmadan Metne | Azure AI Speech | OpenAI Whisper-tiny (yerel) |
+| Metinden Konuşmaya | Azure AI Speech | Kokoro TTS (yerel) |
+| Büyük Dil Modeli | Azure OpenAI | Ollama (llama3.2:3b) |
+| Telefoni | Azure Communication Services | Twilio/Asterisk |
+| Altyapı | Azure Container Apps | Docker/Kubernetes |
+| Veri Depolama | Azure Cosmos DB | Redis/PostgreSQL |
+| Arama | Azure AI Search | Yerel vektör veritabanı |
+
+---
+
+## Mimari
 
 ```mermaid
 graph TB
-    subgraph "Telephony Layer"
-        A[PSTN/SIP] -->|Voice| B[Twilio/Asterisk]
+    subgraph "Telefoni Katmanı"
+        A[PSTN/SIP] -->|Ses| B[Twilio/Asterisk]
     end
     
-    subgraph "Application Layer"
-        B -->|WebSocket| C[FastAPI Server]
-        C --> D[Audio Processor]
+    subgraph "Uygulama Katmanı"
+        B -->|WebSocket| C[FastAPI Sunucusu]
+        C --> D[Ses İşleyici]
         D --> E[Whisper STT]
         D --> F[Kokoro TTS]
-        C --> G[Conversation Manager]
+        C --> G[Konuşma Yöneticisi]
         G --> H[Ollama LLM]
-        G --> I[Context Store]
+        G --> I[Bağlam Deposu]
     end
     
-    subgraph "Data Layer"
-        I --> J[Redis Cache]
+    subgraph "Veri Katmanı"
+        I --> J[Redis Önbellek]
         I --> K[PostgreSQL]
-        H --> L[Vector DB]
+        H --> L[Vektör DB]
     end
     
-    subgraph "Monitoring"
+    subgraph "İzleme"
         M[Prometheus] --> N[Grafana]
         O[OpenTelemetry] --> M
         C --> O
     end
 ```
 
-## Features
+---
 
-### Core Capabilities
+## Özellikler
 
-- **Real-time Voice Processing**
-  - Voice Activity Detection (VAD) with adaptive thresholds
-  - Echo cancellation and noise suppression
-  - Automatic gain control
-  - Support for 8kHz μ-law (telephony) and 16kHz PCM
+### Temel Yetenekler
 
-- **Natural Language Understanding**
-  - Context-aware conversations with memory
-  - Multi-turn dialogue management
-  - Intent recognition and entity extraction
-  - Support for multiple languages (configurable)
+- **Gerçek Zamanlı Ses İşleme**
+  - Uyarlanabilir eşiklerle Ses Aktivite Algılama (VAD)
+  - Eko iptali ve gürültü bastırma
+  - Otomatik kazanç kontrolü
+  - 8kHz μ-law (telefoni) ve 16kHz PCM desteği
 
-- **Intelligent Response Generation**
-  - Streaming LLM responses for low latency
-  - Conversation history tracking
-  - Dynamic response adjustment based on context
-  - Configurable personas and knowledge bases
+- **Doğal Dil Anlama**
+  - Bellekli bağlam farkında konuşmalar
+  - Çok turlu diyalog yönetimi
+  - Niyet tanıma ve varlık çıkarma
+  - Birden fazla dil desteği (yapılandırılabilir)
 
-- **Production Features**
-  - Horizontal scaling support
-  - Circuit breakers and retry mechanisms
-  - Health checks and readiness probes
-  - Comprehensive logging and tracing
-  - A/B testing capabilities
+- **Akıllı Yanıt Üretme**
+  - Düşük gecikme için akış halinde LLM yanıtları
+  - Konuşma geçmişi takibi
+  - Bağlama göre dinamik yanıt ayarı
+  - Yapılandırılabilir kişilikler ve bilgi tabanları
 
-## Technology Stack
+- **Üretim Özellikleri**
+  - Yatay ölçekleme desteği
+  - Devre kesiciler ve yeniden deneme mekanizmaları
+  - Sağlık kontrolleri ve hazırlık araştırmaları
+  - Kapsamlı kayıt ve izleme
 
-### Core Components
+---
 
-- **Language**: Python 3.12+
-- **Web Framework**: FastAPI with WebSocket support
-- **Speech Recognition**: OpenAI Whisper (tiny model for low latency)
-- **Speech Synthesis**: Kokoro TTS
-- **Language Model**: Ollama with llama3.2:3b
-- **Telephony**: Twilio API / Asterisk PBX
-- **Message Queue**: Redis Streams
-- **Database**: PostgreSQL 15+ with pgvector
-- **Cache**: Redis 7+
-- **Container Runtime**: Docker 24+
-- **Orchestration**: Kubernetes 1.28+ (optional)
+## Teknoloji Yığını
 
-### Monitoring Stack
+### Temel Bileşenler
 
-- **Metrics**: Prometheus + Grafana
-- **Tracing**: OpenTelemetry + Jaeger
-- **Logging**: Fluentd + Elasticsearch
-- **Alerting**: AlertManager
+- **Programlama Dili**: Python 3.12+
+- **Web Çerçevesi**: WebSocket destekli FastAPI
+- **Konuşma Tanıma**: OpenAI Whisper (düşük gecikme için tiny model)
+- **Konuşma Sentezi**: Kokoro TTS
+- **Dil Modeli**: Ollama ile llama3.2:3b
+- **Telefoni**: Twilio API / Asterisk PBX
+- **Mesaj Kuyruğu**: Redis Streams
+- **Veritabanı**: pgvector ile PostgreSQL 15+
+- **Önbellek**: Redis 7+
+- **Konteyner Çalışma Zamanı**: Docker 24+
+- **Orkestrasyon**: Kubernetes 1.28+ (isteğe bağlı)
 
-## Prerequisites
+### İzleme Yığını
 
-### Hardware Requirements
+- **Metrikler**: Prometheus + Grafana
+- **İzleme**: OpenTelemetry + Jaeger
+- **Kayıtlama**: Fluentd + Elasticsearch
+- **Uyarılar**: AlertManager
 
-**Minimum (Development)**:
-- CPU: 8 cores (x86_64 or ARM64)
+---
+
+## Gereksinimler
+
+### Donanım Gereksinimleri
+
+**Minimum (Geliştirme)**:
+- CPU: 8 çekirdek (x86_64 veya ARM64)
 - RAM: 16GB
-- Storage: 50GB SSD
-- GPU: Optional (improves Whisper performance)
+- Depolama: 50GB SSD
+- GPU: İsteğe bağlı (Whisper performansını artırır)
 
-**Recommended (Production)**:
-- CPU: 16+ cores with AVX2 support
+**Önerilen (Üretim)**:
+- CPU: AVX2 destekli 16+ çekirdek
 - RAM: 32GB+
-- Storage: 200GB+ NVMe SSD
-- GPU: NVIDIA T4 or better (for Whisper acceleration)
-- Network: 1Gbps+ with low latency
+- Depolama: 200GB+ NVMe SSD
+- GPU: NVIDIA T4 veya daha iyisi (Whisper hızlandırma için)
+- Ağ: 1Gbps+ düşük gecikmeli
 
-### Software Requirements
+### Yazılım Gereksinimleri
 
-- Ubuntu 22.04 LTS or RHEL 8+
+- Ubuntu 22.04 LTS veya RHEL 8+
 - Docker 24.0+
 - Docker Compose 2.20+
 - Python 3.12+
-- Node.js 18+ (for development tools)
-- CUDA 12.0+ (if using GPU acceleration)
+- CUDA 12.0+ (GPU hızlandırma kullanılacaksa)
 
-## Installation
+---
 
-### Quick Start (Development)
+## Hızlı Kurulum (Tek Komut)
+
+Aşağıdaki **tek komut** ile tüm sistemi otomatik olarak kurun:
 
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/call-center-ai-local.git
-cd call-center-ai-local
-
-# Run the setup script
-chmod +x scripts/setup-local.sh
-./scripts/setup-local.sh
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your configuration
-
-# Start all services
-./scripts/start-services.sh
-
-# In a new terminal, start the API server
-source .venv/bin/activate
-uvicorn server:app --host 0.0.0.0 --port 8000 --reload
+git clone https://github.com/ugurhan6161/Call-center-AI-local.git
+cd Call-center-AI-local
+bash install.sh
 ```
 
-### Production Installation
+Bu komut sırasıyla şunları yapar:
+1. Gereksinimler (Docker, Python) kontrol edilir
+2. `.env` yapılandırma dosyası oluşturulur ve gizli anahtarlar otomatik üretilir
+3. Python sanal ortamı oluşturulup bağımlılıklar yüklenir
+4. Gerekli dizinler oluşturulur
+5. Ollama LLM modeli indirilir (varsa)
+6. Docker servisleri (Redis, PostgreSQL, Ollama) arka planda başlatılır
+
+> **Not**: Kurulum tamamlandıktan sonra `.env` dosyasını açarak Twilio kimlik bilgilerinizi ekleyin.
+
+---
+
+## Adım Adım Kurulum
+
+### Geliştirme Ortamı
 
 ```bash
-# Install dependencies
+# 1. Depoyu klonlayın
+git clone https://github.com/ugurhan6161/Call-center-AI-local.git
+cd Call-center-AI-local
+
+# 2. Yapılandırma dosyasını oluşturun
+cp .env.example .env
+# .env dosyasını kendi ayarlarınıza göre düzenleyin
+nano .env
+
+# 3. Python sanal ortamı oluşturun ve bağımlılıkları yükleyin
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# 4. Docker servislerini başlatın
+docker compose -f deployments/docker/docker-compose.yml up -d
+
+# 5. Uygulamayı geliştirme modunda başlatın
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+### Üretim Ortamı
+
+```bash
+# 1. Sistem bağımlılıklarını yükleyin
 sudo apt update && sudo apt install -y \
     docker.io docker-compose \
     python3.12 python3.12-venv \
-    redis-server postgresql-15 \
     build-essential pkg-config \
     libssl-dev libffi-dev
 
-# Clone and setup
-git clone https://github.com/yourusername/call-center-ai-local.git
-cd call-center-ai-local
+# 2. Depoyu klonlayın
+git clone https://github.com/ugurhan6161/Call-center-AI-local.git
+cd Call-center-AI-local
 
-# Create virtual environment
+# 3. Sanal ortam oluşturun
 python3.12 -m venv .venv
 source .venv/bin/activate
 
-# Install Python dependencies
+# 4. Bağımlılıkları yükleyin
 pip install --upgrade pip setuptools wheel
 pip install -r requirements.txt
+pip install -r requirements-prod.txt
 
-# Download models
-python scripts/download_models.py
+# 5. Yapılandırmayı ayarlayın
+cp .env.example .env
+nano .env  # Zorunlu alanları doldurun
 
-# Initialize database
-python scripts/init_db.py
+# 6. Docker imajını derleyin ve servisleri başlatın
+docker compose -f deployments/docker/docker-compose.prod.yml up -d
 
-# Build Docker images
-docker-compose build
-
-# Start services
-docker-compose up -d
+# Veya Make ile:
+make calistir
 ```
 
-## Configuration
+### Ollama Modeli Kurulumu
 
-### Environment Variables
-
-Create a `.env` file with the following configuration:
+LLM servisini yerel olarak çalıştırmak için Ollama'yı kurun:
 
 ```bash
-# Server Configuration
-SERVER_HOST=0.0.0.0
-SERVER_PORT=8000
-PUBLIC_URL=https://your-domain.com
+# Ollama'yı kurun
+curl -fsSL https://ollama.ai/install.sh | sh
+
+# llama3.2:3b modelini indirin (~2GB)
+ollama pull llama3.2:3b
+
+# Modelin çalıştığını doğrulayın
+ollama run llama3.2:3b "Merhaba, nasılsın?"
+```
+
+---
+
+## Yapılandırma
+
+### Ortam Değişkenleri
+
+`.env` dosyasını aşağıdaki ayarlarla oluşturun:
+
+```bash
+# Uygulama Ayarları
 ENVIRONMENT=production
+DEBUG=false
+APP_NAME="Çağrı Merkezi Yapay Zeka"
+LOG_LEVEL=INFO
 
-# Telephony Configuration
-TELEPHONY_PROVIDER=twilio  # or 'asterisk'
-TWILIO_ACCOUNT_SID=your_account_sid
-TWILIO_AUTH_TOKEN=your_auth_token
+# Sunucu Yapılandırması
+HOST=0.0.0.0
+PORT=8000
+PUBLIC_URL=https://alan-adiniz.com
+
+# Güvenlik (Otomatik üretilir veya kendiniz belirleyin)
+SECRET_KEY=gizli-anahtariniz
+JWT_SECRET_KEY=jwt-gizli-anahtariniz
+
+# Telefoni Yapılandırması
+TELEPHONY_PROVIDER=twilio
+TWILIO_ACCOUNT_SID=twilio-hesap-sid
+TWILIO_AUTH_TOKEN=twilio-auth-token
 TWILIO_PHONE_NUMBER=+1234567890
+TWILIO_WEBHOOK_URL=https://alan-adiniz.com/api/v1/webhooks/voice
 
-# Model Configuration
+# Yapay Zeka Model Yapılandırması
 WHISPER_MODEL=openai/whisper-tiny
-WHISPER_DEVICE=cuda  # or 'cpu'
-WHISPER_COMPUTE_TYPE=float16  # or 'float32'
+WHISPER_DEVICE=cpu          # GPU için: cuda
 OLLAMA_HOST=http://localhost:11434
 OLLAMA_MODEL=llama3.2:3b
 TTS_MODEL=kokoro
 TTS_VOICE=af_heart
-TTS_LANGUAGE=en
+AGENT_NAME=Yapay Zeka Asistanı
 
-# Performance Tuning
-MAX_CONCURRENT_CALLS=100
-AUDIO_BUFFER_SIZE_MS=500
-VAD_SENSITIVITY=3
-RESPONSE_TIMEOUT_MS=5000
-MAX_CONVERSATION_TURNS=50
-
-# Database Configuration
+# Veritabanı
 POSTGRES_HOST=localhost
 POSTGRES_PORT=5432
 POSTGRES_DB=callcenter
-POSTGRES_USER=callcenter_user
-POSTGRES_PASSWORD=secure_password
+POSTGRES_USER=callcenter_kullanici
+POSTGRES_PASSWORD=guvenli-sifre
 
-# Redis Configuration
+# Redis
 REDIS_HOST=localhost
 REDIS_PORT=6379
-REDIS_PASSWORD=redis_password
+REDIS_PASSWORD=redis-sifresi
 
-# Monitoring
+# Ses İşleme
+VAD_SENSITIVITY=3           # 1-5, yüksek = daha hassas
+MIN_SPEECH_DURATION_MS=250
+MAX_SPEECH_DURATION_MS=30000
+SILENCE_DURATION_MS=1500
+
+# Performans
+MAX_CONCURRENT_CALLS=100
+RESPONSE_TIMEOUT_MS=5000
+
+# İzleme
 ENABLE_METRICS=true
 ENABLE_TRACING=true
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317
-LOG_LEVEL=INFO
 ```
 
-### Advanced Configuration
+---
 
-See `config.yaml` for detailed configuration options including:
+## Uygulamayı Çalıştırma
 
-- Audio processing parameters
-- Model inference settings
-- Caching strategies
-- Rate limiting
-- Security policies
-
-## Production Deployment
-
-### Docker Compose Deployment
-
-```yaml
-version: '3.8'
-
-services:
-  app:
-    build: .
-    environment:
-      - ENVIRONMENT=production
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./models:/app/models
-      - ./logs:/app/logs
-    deploy:
-      replicas: 3
-      resources:
-        limits:
-          cpus: '4'
-          memory: 8G
-        reservations:
-          cpus: '2'
-          memory: 4G
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-
-  ollama:
-    image: ollama/ollama:latest
-    volumes:
-      - ollama_data:/root/.ollama
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
-
-  redis:
-    image: redis:7-alpine
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
-    volumes:
-      - redis_data:/data
-
-  postgres:
-    image: postgres:15
-    environment:
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
-volumes:
-  ollama_data:
-  redis_data:
-  postgres_data:
-```
-
-### Kubernetes Deployment
-
-See the `k8s/` directory for production-ready Kubernetes manifests including:
-
-- Deployment with autoscaling
-- Service mesh integration
-- ConfigMaps and Secrets
-- Persistent Volume Claims
-- Network Policies
-- Pod Disruption Budgets
-
-### High Availability Setup
-
-1. **Load Balancing**: Use HAProxy or NGINX for distributing calls
-2. **Database Replication**: Configure PostgreSQL streaming replication
-3. **Redis Sentinel**: Setup Redis Sentinel for automatic failover
-4. **Model Caching**: Implement distributed model caching
-5. **Geographic Distribution**: Deploy across multiple regions
-
-## Performance Optimization
-
-### Model Optimization
-
-```python
-# Whisper Optimization
-- Use whisper-tiny for <100ms latency
-- Enable CUDA if available
-- Implement voice activity detection
-- Use streaming transcription
-
-# LLM Optimization
-- Use quantized models (4-bit/8-bit)
-- Implement response streaming
-- Cache common responses
-- Use smaller context windows
-
-# TTS Optimization
-- Pre-generate common phrases
-- Use neural vocoder caching
-- Implement audio streaming
-- Optimize sample rates
-```
-
-### System Tuning
+### Make Komutları ile
 
 ```bash
-# Increase file descriptors
-echo "* soft nofile 65536" >> /etc/security/limits.conf
-echo "* hard nofile 65536" >> /etc/security/limits.conf
+# Geliştirme modunda çalıştır (otomatik yeniden yükleme ile)
+make calistir-gelistirme
 
-# Optimize network settings
-cat >> /etc/sysctl.conf << EOF
-net.core.somaxconn = 65536
-net.ipv4.tcp_max_syn_backlog = 65536
-net.ipv4.ip_local_port_range = 1024 65535
-net.ipv4.tcp_tw_reuse = 1
-EOF
+# Üretim modunda çalıştır
+make calistir
 
-# Apply settings
-sysctl -p
+# Docker ile çalıştır
+make run-docker
+
+# Docker servislerini durdur
+make stop-docker
 ```
 
-## Monitoring & Observability
-
-### Key Metrics
-
-| Metric | Target | Alert Threshold |
-|--------|--------|-----------------|
-| Response Latency | <200ms | >500ms |
-| Transcription Accuracy | >95% | <90% |
-| Call Success Rate | >99% | <95% |
-| CPU Usage | <70% | >85% |
-| Memory Usage | <80% | >90% |
-| Concurrent Calls | - | >80% capacity |
-
-### Dashboards
-
-Access monitoring dashboards:
-- Grafana: http://localhost:3000
-- Prometheus: http://localhost:9090
-- Jaeger: http://localhost:16686
-
-### Logging
-
-```python
-# Structured logging example
-import structlog
-
-logger = structlog.get_logger()
-
-logger.info(
-    "call_processed",
-    call_id=call_id,
-    duration_ms=duration,
-    transcription_confidence=confidence,
-    response_tokens=tokens
-)
-```
-
-## Security Considerations
-
-### Authentication & Authorization
-
-- JWT-based API authentication
-- Role-based access control (RBAC)
-- API key management
-- OAuth2 integration support
-
-### Data Protection
-
-- End-to-end encryption for audio streams
-- At-rest encryption for databases
-- PII detection and masking
-- GDPR compliance features
-
-### Network Security
-
-- TLS 1.3 for all communications
-- Certificate pinning
-- Rate limiting and DDoS protection
-- Web Application Firewall (WAF) rules
-
-### Compliance
-
-- Call recording with consent
-- Audit logging
-- Data retention policies
-- Regular security audits
-
-## API Documentation
-
-### REST API Endpoints
+### Manuel Çalıştırma
 
 ```bash
-# Health Check
-GET /health
+# Sanal ortamı etkinleştir
+source .venv/bin/activate
 
-# Initiate Call
+# Geliştirme sunucusu (--reload ile)
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --log-level debug
+
+# Üretim sunucusu (çoklu işçi ile)
+gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
+```
+
+### Uygulama Erişim Adresleri
+
+Uygulama başlatıldıktan sonra aşağıdaki adreslere erişebilirsiniz:
+
+| Servis | Adres |
+|--------|-------|
+| API Kök | http://localhost:8000 |
+| API Dokümantasyonu | http://localhost:8000/docs |
+| Sağlık Kontrolü | http://localhost:8000/api/v1/health |
+| Hazırlık Kontrolü | http://localhost:8000/api/v1/ready |
+| Prometheus Metrikleri | http://localhost:9090 |
+| Grafana Panosu | http://localhost:3000 |
+
+---
+
+## API Kullanımı
+
+### REST API Uç Noktaları
+
+```bash
+# Sağlık Kontrolü
+GET /api/v1/health
+
+# Yeni Çağrı Başlat
 POST /api/v1/calls
 {
-  "to_number": "+1234567890",
-  "from_number": "+0987654321",
+  "to_number": "+905551234567",
+  "from_number": "+905559876543",
   "context": {
-    "customer_id": "123",
-    "reason": "support"
+    "musteri_id": "123",
+    "sebep": "destek"
   }
 }
 
-# Get Call Status
-GET /api/v1/calls/{call_id}
+# Çağrı Durumunu Sorgula
+GET /api/v1/calls/{cagri_id}
 
-# End Call
-DELETE /api/v1/calls/{call_id}
+# Çağrıyı Listele
+GET /api/v1/calls?limit=10&skip=0
 
-# Get Transcript
-GET /api/v1/calls/{call_id}/transcript
+# Çağrıyı Sonlandır
+DELETE /api/v1/calls/{cagri_id}
 
-# WebSocket Endpoint
-WS /ws/audio/{call_id}
+# Çağrı Dökümünü Al
+GET /api/v1/calls/{cagri_id}/transcript
+
+# Çağrı Kaydını Al
+GET /api/v1/calls/{cagri_id}/recording
+
+# WebSocket Ses Uç Noktası
+WS /api/v1/ws/audio/{cagri_id}
 ```
 
-### WebSocket Protocol
+### WebSocket Protokolü
 
 ```javascript
-// Connect to WebSocket
-const ws = new WebSocket('wss://your-domain.com/ws/audio/call123');
+// WebSocket bağlantısı kur
+const ws = new WebSocket('wss://alan-adiniz.com/api/v1/ws/audio/cagri123');
 
-// Send audio data
-ws.send({
+// Ses verisi gönder
+ws.send(JSON.stringify({
   event: 'media',
   media: {
-    payload: 'base64_encoded_audio',
+    payload: 'base64_kodlu_ses',
     timestamp: Date.now()
   }
-});
+}));
 
-// Receive transcription
+// Transkripsiyon al
 ws.onmessage = (event) => {
   const data = JSON.parse(event.data);
   if (data.event === 'transcript') {
-    console.log('User said:', data.text);
+    console.log('Kullanıcı dedi:', data.text);
   }
 };
 ```
 
-## Troubleshooting
-
-### Common Issues
-
-1. **High Latency**
-   - Check model loading times
-   - Verify GPU acceleration is enabled
-   - Review network latency
-   - Check for CPU throttling
-
-2. **Poor Transcription Quality**
-   - Verify audio quality (8kHz minimum)
-   - Check for background noise
-   - Adjust VAD sensitivity
-   - Update Whisper model
-
-3. **Memory Leaks**
-   - Monitor process memory usage
-   - Check for unclosed connections
-   - Review model loading/unloading
-   - Enable memory profiling
-
-4. **Connection Drops**
-   - Check firewall rules
-   - Verify WebSocket timeouts
-   - Review proxy configurations
-   - Check for network issues
-
-### Debug Mode
+### Örnek cURL Komutları
 
 ```bash
-# Enable debug logging
-export LOG_LEVEL=DEBUG
-export ENABLE_PROFILING=true
+# Sağlık kontrolü yap
+curl http://localhost:8000/api/v1/health
 
-# Run with debugging
-python -m debugpy --listen 5678 --wait-for-client server.py
+# Yeni çağrı başlat
+curl -X POST http://localhost:8000/api/v1/calls \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer TOKEN" \
+  -d '{"to_number": "+905551234567", "from_number": "+905559876543"}'
+
+# Çağrı durumunu sorgula
+curl http://localhost:8000/api/v1/calls/CAGRI_ID \
+  -H "Authorization: Bearer TOKEN"
 ```
-
-## Contributing
-
-We welcome contributions! Please see our [Contributing Guidelines](CONTRIBUTING.md) for details.
-
-### Development Setup
-
-```bash
-# Install development dependencies
-pip install -r requirements-dev.txt
-
-# Run tests
-pytest tests/ -v --cov=app
-
-# Run linting
-black app/
-flake8 app/
-mypy app/
-
-# Run security checks
-bandit -r app/
-safety check
-```
-
-### Code Standards
-
-- Follow PEP 8 style guide
-- Maintain >90% test coverage
-- Document all public APIs
-- Add type hints to all functions
-- Update CHANGELOG.md
-
-## License
-
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-This project is based on and inspired by [Microsoft's Call Center AI](https://github.com/microsoft/call-center-ai). We've adapted it for on-premise deployment while maintaining the core concepts and architecture.
-
-Special thanks to:
-- The Microsoft team for the original implementation
-- OpenAI for Whisper models
-- Ollama team for local LLM support
-- The open-source community
 
 ---
 
-For commercial support and enterprise features, please contact: heshamharoon19@gmail.com
+## İzleme ve Gözlemlenebilirlik
+
+### Temel Metrikler
+
+| Metrik | Hedef | Uyarı Eşiği |
+|--------|-------|-------------|
+| Yanıt Gecikmesi | <200ms | >500ms |
+| Transkripsiyon Doğruluğu | >%95 | <%90 |
+| Çağrı Başarı Oranı | >%99 | <%95 |
+| CPU Kullanımı | <%70 | >%85 |
+| Bellek Kullanımı | <%80 | >%90 |
+
+### İzleme Panolarına Erişim
+
+```bash
+# İzleme servislerini başlat
+make monitoring-up
+
+# Panolara erişim:
+# Grafana:    http://localhost:3000  (admin/admin)
+# Prometheus: http://localhost:9090
+# Jaeger:     http://localhost:16686
+```
+
+---
+
+## Sorun Giderme
+
+### Sık Karşılaşılan Sorunlar
+
+**1. Yüksek Gecikme**
+- Model yükleme sürelerini kontrol edin
+- GPU hızlandırmanın etkin olduğunu doğrulayın (`WHISPER_DEVICE=cuda`)
+- Ağ gecikmesini kontrol edin
+- CPU kısıtlaması olup olmadığını kontrol edin
+
+**2. Düşük Transkripsiyon Kalitesi**
+- Ses kalitesini doğrulayın (minimum 8kHz)
+- Arka plan gürültüsünü kontrol edin
+- VAD hassasiyetini ayarlayın (`VAD_SENSITIVITY=3`)
+- Whisper modelini güncelleyin
+
+**3. Bellek Sızıntısı**
+- İşlem bellek kullanımını izleyin
+- Kapatılmamış bağlantıları kontrol edin
+- Model yükleme/boşaltmayı gözden geçirin
+
+**4. Bağlantı Kopmaları**
+- Güvenlik duvarı kurallarını kontrol edin
+- WebSocket zaman aşımı ayarlarını doğrulayın
+- Proxy yapılandırmalarını gözden geçirin
+
+### Hata Ayıklama Modu
+
+```bash
+# Hata ayıklama kaydını etkinleştir
+export LOG_LEVEL=DEBUG
+export DEBUG=true
+
+# Hata ayıklama ile çalıştır
+python -m debugpy --listen 5678 --wait-for-client -m uvicorn app.main:app
+
+# Logları görüntüle
+tail -f logs/app.log
+```
+
+### Servis Durumu Kontrolleri
+
+```bash
+# Tüm Docker servislerini listele
+docker compose ps
+
+# Redis bağlantısını test et
+docker compose exec redis redis-cli ping
+
+# PostgreSQL bağlantısını test et
+docker compose exec postgres psql -U callcenter_kullanici -c "SELECT 1;"
+
+# Ollama modelini test et
+curl http://localhost:11434/api/generate \
+  -d '{"model": "llama3.2:3b", "prompt": "Merhaba"}'
+```
+
+---
+
+## Katkıda Bulunma
+
+Katkılarınızı memnuniyetle karşılıyoruz! Detaylar için [Katkı Kılavuzumuza](CONTRIBUTING.md) bakın.
+
+### Geliştirme Ortamı Kurulumu
+
+```bash
+# Geliştirme bağımlılıklarını yükle
+make kurulum-gelistirme
+
+# Testleri çalıştır
+make test
+
+# Kod denetimi
+make lint
+
+# Kodu formatla
+make format
+```
+
+### Kod Standartları
+
+- PEP 8 stil kılavuzuna uyun
+- >%90 test kapsamını koruyun
+- Tüm genel API'leri belgeleyin
+- Tüm fonksiyonlara tip ipuçları ekleyin
+
+---
+
+## Lisans
+
+Bu proje Apache Lisansı 2.0 kapsamında lisanslanmıştır. Ayrıntılar için [LICENSE](LICENSE) dosyasına bakın.
+
+## Teşekkürler
+
+Bu proje, [Microsoft'un Call Center AI](https://github.com/microsoft/call-center-ai) projesinden ilham alınarak geliştirilmiştir. Şirket içi dağıtım için uyarlanmış olup temel kavramlar ve mimari korunmuştur.
+
+Özel teşekkürler:
+- Orijinal uygulama için Microsoft ekibine
+- Whisper modelleri için OpenAI'ye
+- Yerel LLM desteği için Ollama ekibine
+- Açık kaynak topluluğuna
+
+---
+
+Ticari destek ve kurumsal özellikler için iletişim: heshamharoon19@gmail.com
+

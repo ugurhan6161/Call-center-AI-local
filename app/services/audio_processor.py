@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Audio Processing Service for Call Center AI
+Çağrı Merkezi Yapay Zeka için Ses İşleme Servisi
 
-This module provides:
-- STT using HuggingFace Transformers Whisper (openai/whisper-tiny)
-- TTS using Kokoro (local TTS model)
+Bu modül şunları sağlar:
+- HuggingFace Transformers Whisper (openai/whisper-tiny) ile STT
+- Kokoro (yerel TTS modeli) ile TTS
 
-Audio input/output for the telephony side remains 8kHz μ-law (Asterisk compatible).
+Telefoni tarafındaki ses girişi/çıkışı 8kHz μ-law (Asterisk uyumlu) olarak kalır.
 """
 
 import asyncio
@@ -53,7 +53,7 @@ class AudioProcessor:
         if self._whisper_processor is not None and self._whisper_model is not None:
             return
 
-        logger.info("Loading Whisper tiny model for STT...")
+        logger.info("STT için Whisper tiny modeli yükleniyor...")
         self._whisper_processor = WhisperProcessor.from_pretrained("openai/whisper-tiny")
         self._whisper_model = WhisperForConditionalGeneration.from_pretrained("openai/whisper-tiny")
         # Allow free-form decoding (no forced lang/task tokens)
@@ -65,7 +65,7 @@ class AudioProcessor:
         if self._kokoro_pipeline is not None:
             return
 
-        logger.info("Loading Kokoro TTS pipeline...")
+        logger.info("Kokoro TTS hattı yükleniyor...")
         # lang_code='a' = automatic English variants per Kokoro docs
         self._kokoro_pipeline = KPipeline(lang_code="a")
 
@@ -189,7 +189,7 @@ class AudioProcessor:
             # Check if audio has enough energy (not just noise)
             energy = np.mean(waveform_8k ** 2)
             if energy < 0.0001:  # Very quiet, likely just noise
-                logger.debug("Audio energy too low, skipping transcription")
+                logger.debug("Ses enerjisi çok düşük, transkripsiyon atlanıyor")
                 return ""
             
             # Normalize volume if too quiet
@@ -230,11 +230,11 @@ class AudioProcessor:
                 return ""
 
             text = transcription[0].strip()
-            logger.debug("Whisper transcription: %s", text)
+            logger.debug("Whisper transkripsiyonu: %s", text)
             return text
 
         except Exception as e:
-            logger.error(f"Transcription error: {e}")
+            logger.error(f"Transkripsiyon hatası: {e}")
             return ""
 
     # ------------------------------------------------------------------
@@ -261,7 +261,7 @@ class AudioProcessor:
                 chunks.append(audio)
 
             if not chunks:
-                logger.warning("Kokoro returned no audio; falling back to beep.")
+                logger.warning("Kokoro ses üretemedi; bip sesi kullanılıyor.")
                 return self.generate_beep()
 
             audio_24k = np.concatenate(chunks)
@@ -281,8 +281,8 @@ class AudioProcessor:
             return ulaw_data
 
         except Exception as e:
-            logger.error(f"TTS error: {e}")
-            # Return a simple beep as fallback
+            logger.error(f"TTS hatası: {e}")
+            # Yedek olarak basit bir bip sesi döndür
             return self.generate_beep()
 
     def generate_beep(self, duration_ms: int = 200, frequency: int = 440) -> bytes:
@@ -305,30 +305,30 @@ class AudioProcessor:
         return bytes([0xFF] * samples)
 
 
-# Test function
+# Test fonksiyonu
 async def test_audio_processing():
-    """Test the audio processing pipeline"""
+    """Ses işleme hattını test et"""
     processor = AudioProcessor()
 
-    # Test beep generation
+    # Bip sesi üretimini test et
     beep = processor.generate_beep()
-    print(f"Generated beep: {len(beep)} bytes")
+    print(f"Bip sesi üretildi: {len(beep)} bayt")
 
-    # Test silence generation
+    # Sessizlik üretimini test et
     silence = processor.generate_silence(100)
-    print(f"Generated silence: {len(silence)} bytes")
+    print(f"Sessizlik üretildi: {len(silence)} bayt")
 
-    # Test text
-    test_text = "Hello, this is a test of the audio system."
+    # Test metni
+    test_text = "Merhaba, bu ses sisteminin bir testidir."
 
-    # Generate speech (if Piper is available)
+    # Konuşma üret (Piper mevcutsa)
     try:
         audio = await processor.synthesize_speech(test_text)
-        print(f"Generated speech: {len(audio)} bytes")
+        print(f"Konuşma üretildi: {len(audio)} bayt")
     except:
-        print("Piper TTS not available")
+        print("Piper TTS mevcut değil")
 
-    print("Audio processing test complete!")
+    print("Ses işleme testi tamamlandı!")
 
 
 if __name__ == "__main__":

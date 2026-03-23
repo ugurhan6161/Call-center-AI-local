@@ -49,7 +49,7 @@ def verify_token(token: str) -> Dict[str, Any]:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return payload
     except JWTError:
-        raise ValueError("Invalid token")
+        raise ValueError("Geçersiz token")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:

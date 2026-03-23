@@ -1,5 +1,5 @@
 """
-API Dependencies
+API Bağımlılıkları
 """
 from typing import Generator, Optional
 import redis.asyncio as aioredis
@@ -72,7 +72,7 @@ def get_telephony_provider() -> TelephonyProvider:
             from app.services.telephony.asterisk_handler import AsteriskProvider
             _telephony_provider = AsteriskProvider()
         else:
-            raise ValueError(f"Unknown telephony provider: {settings.telephony_provider}")
+            raise ValueError(f"Bilinmeyen telefoni sağlayıcısı: {settings.telephony_provider}")
     return _telephony_provider
 
 
@@ -100,18 +100,18 @@ async def get_current_user(
         if user_id is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid authentication credentials",
+                detail="Geçersiz kimlik doğrulama bilgileri",
                 headers={"WWW-Authenticate": "Bearer"},
             )
     except Exception:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid authentication credentials",
+            detail="Geçersiz kimlik doğrulama bilgileri",
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    # In production, you would fetch user from database
-    # For now, return a mock user
+    # Üretimde kullanıcıyı veritabanından çekersiniz
+    # Şimdilik sahte kullanıcı döndür
     return {
         "id": user_id,
         "email": f"user_{user_id}@example.com",
@@ -122,10 +122,10 @@ async def get_current_user(
 async def get_current_active_user(
     current_user: dict = Depends(get_current_user)
 ) -> dict:
-    """Get current active user"""
+    """Mevcut aktif kullanıcıyı al"""
     if not current_user.get("is_active"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Inactive user"
+            detail="Kullanıcı aktif değil"
         )
     return current_user
